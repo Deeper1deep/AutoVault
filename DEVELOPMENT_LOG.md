@@ -7,4 +7,4 @@
 - Added empty Android library module boundaries and shared Compose design-system module; existing app remains launcher and consumes the design-system module.
 - Kept cipher, key manager, database entities/schema, capture implementation, encrypted-file format, app ID and permissions outside scaffold changes.
 - Added CI checks for unit tests, debug APK artifact, committed key stores and high-confidence secret patterns.
-- Validation: pending GitHub Actions execution. Physical-device behavior is not verified by this scaffold.
+- Validation: GitHub Actions run #6 passed unit tests, debug APK assembly, no-INTERNET permission verification, secret/keystore scan, and debug APK artifact upload. Physical-device behavior is not verified by this scaffold.
