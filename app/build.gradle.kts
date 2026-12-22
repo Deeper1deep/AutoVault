@@ -32,6 +32,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:designsystem"))
+
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
