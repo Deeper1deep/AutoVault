@@ -1,0 +1,7 @@
+<resources>
+    <string name="design_system_app_name">AutoVault</string>
+    <string name="design_system_cancel">Cancel</string>
+    <string name="design_system_confirm">Confirm</string>
+    <string name="design_system_back">Back</string>
+    <string name="design_system_loading">Loading</string>
+</resources>

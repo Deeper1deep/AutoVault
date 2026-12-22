@@ -1,0 +1,7 @@
+<resources>
+    <string name="design_system_app_name">AutoVault</string>
+    <string name="design_system_cancel">إلغاء</string>
+    <string name="design_system_confirm">تأكيد</string>
+    <string name="design_system_back">رجوع</string>
+    <string name="design_system_loading">جارٍ التحميل</string>
+</resources>
