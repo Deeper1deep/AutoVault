@@ -1,0 +1,49 @@
+<resources>
+    <string name="watching_on">المراقبة تعمل</string>
+    <string name="watching_off">المراقبة متوقفة</string>
+    <string name="watching_on_detail">تُنسخ الصور والفيديوهات الجديدة تلقائيًا.</string>
+    <string name="watching_paused_detail">متوقفة مؤقتًا. ما يُلتقط الآن يُنسخ عند الاستئناف.</string>
+    <string name="watching_no_access_detail">اسمح بالوصول إلى الصور والفيديوهات للبدء.</string>
+    <string name="auto_copy">النسخ التلقائي</string>
+    <string name="copies">النسخ</string>
+    <string name="total_size">الحجم الكلي</string>
+    <string name="run_now">تشغيل النسخ الآن</string>
+    <string name="running">جارٍ النسخ…</string>
+    <string name="last_run">آخر فحص: %1$s</string>
+    <string name="error_space">لا توجد مساحة كافية لبعض العناصر. حرّر مساحة ثم أعد التشغيل.</string>
+    <string name="error_copy">تعذّر نسخ بعض العناصر، وستُعاد المحاولة.</string>
+
+    <string name="perm_media_title">الوصول إلى الصور والفيديوهات</string>
+    <string name="perm_media_body">يحتاج AutoVault إلى رؤية الصور والفيديوهات الجديدة لينسخها إلى خزنته الخاصة. لا يخرج شيء من هاتفك، فالتطبيق لا يملك إذن الإنترنت. اختر «السماح بالكل» في النافذة التالية.</string>
+    <string name="perm_media_button">متابعة</string>
+    <string name="perm_partial_title">غيّر إلى «السماح بالكل»</string>
+    <string name="perm_partial_body">سمحت بصور محددة فقط. مع الوصول المحدود لا يرى AutoVault صور الكاميرا الجديدة، ولن يُنسخ أي شيء.</string>
+    <string name="perm_partial_button">السماح بالكل</string>
+    <string name="perm_one_type_body">سمحت بالصور أو الفيديوهات فقط. اسمح بالاثنين ليُنسخ كل جديد.</string>
+    <string name="perm_notify_title">الإشعارات (اختيارية)</string>
+    <string name="perm_notify_body">إشعار صامت قصير عند حفظ كل نسخة، ويختفي بعد 5 ثوانٍ.</string>
+    <string name="perm_notify_button">السماح بالإشعارات</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="open_settings">فتح الإعدادات</string>
+
+    <string name="empty_title">الخزنة فارغة</string>
+    <string name="empty_body">من الآن تُنسخ كل صورة وفيديو جديد إلى هنا مشفّرًا. حذف الأصل من المعرض لا يحذف النسخة. العناصر الموجودة على هاتفك من قبل لا تُنسخ.</string>
+
+    <string name="video">فيديو</string>
+    <string name="back">رجوع</string>
+    <string name="restore">استعادة إلى المعرض</string>
+    <string name="delete_copy">حذف النسخة</string>
+    <string name="delete_title">حذف هذه النسخة؟</string>
+    <string name="delete_body">ستُحذف النسخة المشفّرة نهائيًا. إذا كان الأصل محذوفًا فلا يمكن استرجاعها.</string>
+    <string name="delete_confirm">حذف</string>
+    <string name="cancel">إلغاء</string>
+    <string name="restored">تمت الاستعادة إلى %1$s</string>
+    <string name="restore_failed">تعذّرت الاستعادة. تحقّق من المساحة وحاول مجددًا.</string>
+    <string name="delete_done">حُذفت النسخة</string>
+    <string name="preview_failed">تعذّرت معاينة هذه النسخة، ويمكنك محاولة استعادتها.</string>
+
+    <string name="channel_name">النسخ المحفوظة</string>
+    <string name="channel_description">تأكيد صامت قصير لكل نسخة محفوظة</string>
+    <string name="notify_photo">حُفظت صورة في AutoVault</string>
+    <string name="notify_video">حُفظ فيديو في AutoVault</string>
+</resources>

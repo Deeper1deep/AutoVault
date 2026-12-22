@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">AutoVault</string>
+
+    <string name="watching_on">Watching is on</string>
+    <string name="watching_off">Watching is off</string>
+    <string name="watching_on_detail">New photos and videos are copied automatically.</string>
+    <string name="watching_paused_detail">Paused. Anything taken meanwhile is copied when you resume.</string>
+    <string name="watching_no_access_detail">Allow access to your photos and videos to start.</string>
+    <string name="auto_copy">Automatic copying</string>
+    <string name="copies">Copies</string>
+    <string name="total_size">Total size</string>
+    <string name="run_now">Run a copy pass now</string>
+    <string name="running">Copying…</string>
+    <string name="last_run">Last check: %1$s</string>
+    <string name="error_space">Not enough free space for some items. Free up storage and run again.</string>
+    <string name="error_copy">Some items could not be copied. They will be retried.</string>
+
+    <string name="perm_media_title">Access to photos and videos</string>
+    <string name="perm_media_body">AutoVault needs to see new photos and videos so it can copy them into its private vault. Nothing leaves your phone: this app has no internet access. Choose “Allow all” in the next dialog.</string>
+    <string name="perm_media_button">Continue</string>
+    <string name="perm_partial_title">Switch to “Allow all”</string>
+    <string name="perm_partial_body">You allowed only selected photos. With limited access AutoVault cannot see new camera photos, so nothing will be copied.</string>
+    <string name="perm_partial_button">Allow all</string>
+    <string name="perm_one_type_body">Only one of photos or videos is allowed. Allow both so everything new is copied.</string>
+    <string name="perm_notify_title">Notifications (optional)</string>
+    <string name="perm_notify_body">A short silent note tells you each time a copy is saved. It disappears after 5 seconds.</string>
+    <string name="perm_notify_button">Allow notifications</string>
+    <string name="not_now">Not now</string>
+    <string name="open_settings">Open settings</string>
+
+    <string name="empty_title">Your vault is empty</string>
+    <string name="empty_body">From now on, every new photo and video is copied here and encrypted. Deleting the original from the gallery does not delete the copy. Items that were already on your phone are not copied.</string>
+
+    <string name="video">Video</string>
+    <string name="back">Back</string>
+    <string name="restore">Restore to gallery</string>
+    <string name="delete_copy">Delete copy</string>
+    <string name="delete_title">Delete this copy?</string>
+    <string name="delete_body">The encrypted copy is removed permanently. If the original is gone, it cannot be recovered.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="restored">Restored to %1$s</string>
+    <string name="restore_failed">Could not restore this item. Check free space and try again.</string>
+    <string name="delete_done">Copy deleted</string>
+    <string name="preview_failed">This copy cannot be previewed. You can still try restoring it.</string>
+
+    <string name="channel_name">Saved copies</string>
+    <string name="channel_description">Short silent confirmation for each saved copy</string>
+    <string name="notify_photo">Photo saved to AutoVault</string>
+    <string name="notify_video">Video saved to AutoVault</string>
+</resources>
