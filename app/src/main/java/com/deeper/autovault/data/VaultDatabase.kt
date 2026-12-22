@@ -50,9 +50,6 @@ interface VaultDao {
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun byId(id: Long): VaultItem?
 
-    @Query("SELECT fileName FROM items")
-    suspend fun fileNames(): List<String>
-
     @Insert
     suspend fun insert(item: VaultItem): Long
 

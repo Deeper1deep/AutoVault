@@ -14,6 +14,7 @@ import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.data.VaultRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +46,7 @@ object CaptureEngine {
             running.value = true
             try {
                 val repository = VaultRepository(app)
-                removeLeftovers(app, repository)
+                removeLeftovers(repository)
                 var error = PassError.NONE
                 for (kind in kinds) {
                     val result = copyNew(app, settings, repository, kind)
@@ -129,28 +130,32 @@ object CaptureEngine {
             if (!temporary.renameTo(target)) throw IOException("Could not finish the encrypted file")
 
             val database = VaultDatabase.get(context)
-            val id = database.withTransaction {
-                database.dao().markHandled(
-                    HandledEntry(item.kind, item.id, item.size, item.dateModified),
-                )
-                database.dao().insert(
-                    VaultItem(
-                        kind = item.kind,
-                        displayName = item.displayName,
-                        mimeType = item.mimeType,
-                        sizeBytes = result.plainBytes,
-                        mediaStoreSize = item.size,
-                        dateModified = item.dateModified,
-                        dateTaken = item.effectiveDateTaken,
-                        relativePath = item.relativePath,
-                        mediaStoreId = item.id,
-                        fileName = name,
-                        iv = result.iv,
-                        createdAt = System.currentTimeMillis(),
-                    ),
-                )
+            // Not cancellable: once the record is committed the file must not be cleaned up.
+            val id = withContext(NonCancellable) {
+                val id = database.withTransaction {
+                    database.dao().markHandled(
+                        HandledEntry(item.kind, item.id, item.size, item.dateModified),
+                    )
+                    database.dao().insert(
+                        VaultItem(
+                            kind = item.kind,
+                            displayName = item.displayName,
+                            mimeType = item.mimeType,
+                            sizeBytes = result.plainBytes,
+                            mediaStoreSize = item.size,
+                            dateModified = item.dateModified,
+                            dateTaken = item.effectiveDateTaken,
+                            relativePath = item.relativePath,
+                            mediaStoreId = item.id,
+                            fileName = name,
+                            iv = result.iv,
+                            createdAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
+                saved = true
+                id
             }
-            saved = true
             Notifier.notifySaved(context, id, item.kind, item.displayName)
             return true
         } finally {
@@ -161,9 +166,11 @@ object CaptureEngine {
         }
     }
 
-    /** Files with no record can only come from a process killed mid-copy. */
-    private suspend fun removeLeftovers(context: Context, repository: VaultRepository) {
-        val known = VaultDatabase.get(context).dao().fileNames().toSet()
-        repository.directory.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
+    /**
+     * Half-written files from a process killed mid-copy. Only temporary files are removed:
+     * a finished encrypted file is never deleted here, even if the database lost its record.
+     */
+    private fun removeLeftovers(repository: VaultRepository) {
+        repository.directory.listFiles { file -> file.name.endsWith(".tmp") }?.forEach { it.delete() }
     }
 }
