@@ -23,6 +23,7 @@ data class MediaCandidate(
     /** Milliseconds, or null when unknown. */
     val dateTaken: Long?,
     val relativePath: String,
+    val pending: Boolean = false,
 ) {
     val dedupeKey get() = DedupeKey(kind, id, size, dateModified)
     val effectiveDateTaken get() = dateTaken?.takeIf { it > 0 } ?: (dateAdded * 1000)

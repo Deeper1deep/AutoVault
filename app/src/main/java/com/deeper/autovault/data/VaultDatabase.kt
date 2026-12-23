@@ -50,6 +50,12 @@ interface VaultDao {
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun byId(id: Long): VaultItem?
 
+    @Query("SELECT * FROM items ORDER BY id")
+    suspend fun all(): List<VaultItem>
+
+    @Query("SELECT COUNT(*) FROM items WHERE kind = :kind AND mediaStoreId = :mediaStoreId AND size = :size")
+    suspend fun presentCount(kind: MediaKind, mediaStoreId: Long, size: Long): Int
+
     @Insert
     suspend fun insert(item: VaultItem): Long
 

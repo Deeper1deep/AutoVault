@@ -1,18 +1,21 @@
 # Project status
 
-- Deliverable: debug APK from the **Android CI** workflow, artifact `AutoVault-debug-apk`. No releases, no LICENSE.
+- Deliverable: signed release APK as the CI artifact `AutoVault-release-apk`, plus a **draft** GitHub release from main. Nothing is published without the owner's explicit approval.
 - Stack: Kotlin 2.1.21, AGP 8.11.1, Gradle 8.13, SDK 36 (min 29), Compose, Room, WorkManager, DataStore.
-- Verified: unit tests, debug build and "no INTERNET permission" check in CI.
-- Not verified: behaviour on a real device or emulator.
-- Signing: CI debug key is not stable, so in-place updates are not guaranteed. Set up a fixed signing key (as a repository secret, never committed) before relying on the vault long term.
-- Constraints: content-URI jobs cannot be persisted (re-armed by BootReceiver); Keystore buffers GCM plaintext, hence the 1 MiB chunked format. Changing the format or key alias would orphan existing copies.
+- Version: 1.1.0 (versionCode 2). applicationId `com.deeper.autovault`.
+- Signing: fixed release key from repository secrets. The 1.0 debug build cannot be updated in place; uninstalling it deletes its vault, and 1.0 has no export.
+- Verified: see the latest CI run (unit tests, debug and release build, lint, permission allowlist, APK signature).
+- Not verified: behaviour of this version on any device.
+- Constraints: content-URI jobs cannot be persisted (re-armed by BootReceiver); Keystore buffers GCM plaintext, hence the 1 MiB chunked format; `dataSync` services are time-limited from Android 15, hence `specialUse` on 14+. Changing the vault format or key alias would orphan existing copies.
 
 ## Device test checklist
 
-1. Allow all access, take a photo and a video: two copies and two notifications that vanish after 5 s.
-2. Close the app, take a photo, wait a minute, reopen.
-3. Delete an original in the gallery; restore it from AutoVault; confirm it is not copied again.
-4. Reboot, take a photo without opening the app.
-5. Pause, take a photo, resume.
-6. Android 14+: choose "Select photos" and check the "Allow all" prompt.
-7. Record a large video (1 GB or more) and preview and restore it.
+1. Close the app (swipe it away), take a photo and a video: two copies, two notifications that vanish after 5 s.
+2. Record a video for over a minute with the app closed: one complete, playable copy appears after recording stops.
+3. Reboot, do not open the app, take a photo.
+4. Leave the phone idle overnight, then take a photo.
+5. Turn off "Keep watching in the background": the permanent notification goes and the warning shows.
+6. Set a PIN, enable fingerprint, leave for 30 s, return.
+7. Export a backup, delete one copy, import it again.
+8. Switch a folder off and save something into it.
+9. Delete an original in the gallery; restore it from AutoVault; confirm it is not copied again.

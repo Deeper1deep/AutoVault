@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.work.Configuration
 import com.deeper.autovault.capture.Notifier
 import com.deeper.autovault.capture.Scheduler
+import com.deeper.autovault.capture.WatchService
 import com.deeper.autovault.data.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class AutoVaultApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         Notifier.createChannel(this)
+        WatchService.createChannel(this)
         scope.launch {
             if (Settings(this@AutoVaultApp).isEnabled()) Scheduler.arm(this@AutoVaultApp)
         }

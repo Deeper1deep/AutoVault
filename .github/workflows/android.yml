@@ -3,6 +3,8 @@ name: Android CI
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,22 +28,122 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Decode the release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is missing" && exit 1; fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build debug and signed release APKs
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle --no-daemon assembleDebug assembleRelease
 
-      - name: Verify the APK has no INTERNET permission
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Lint
+        run: gradle --no-daemon lintDebug
+
+      - name: Verify permissions, signature and package
+        id: package
         run: |
-          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt
-          "$AAPT" dump permissions app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
-          if grep -q "android.permission.INTERNET" permissions.txt; then
-            echo "INTERNET permission found in the APK" && exit 1
-          fi
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)
+          cat > allowed.txt <<'LIST'
+          android.permission.ACCESS_NETWORK_STATE
+          android.permission.FOREGROUND_SERVICE
+          android.permission.FOREGROUND_SERVICE_DATA_SYNC
+          android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+          android.permission.INTERNET
+          android.permission.POST_NOTIFICATIONS
+          android.permission.READ_EXTERNAL_STORAGE
+          android.permission.READ_MEDIA_IMAGES
+          android.permission.READ_MEDIA_VIDEO
+          android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+          android.permission.RECEIVE_BOOT_COMPLETED
+          android.permission.REQUEST_INSTALL_PACKAGES
+          android.permission.USE_BIOMETRIC
+          android.permission.USE_FINGERPRINT
+          android.permission.WAKE_LOCK
+          com.deeper.autovault.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+          LIST
+          sort -o allowed.txt allowed.txt
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk; do
+            "$TOOLS"aapt dump permissions "$apk" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | sort -u > found.txt
+            echo "== $apk" && cat found.txt
+            extra=$(comm -13 allowed.txt found.txt)
+            if [ -n "$extra" ]; then echo "::error::Unexpected permissions: $extra" && exit 1; fi
+          done
+          "$TOOLS"apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+          VERSION=$("$TOOLS"aapt dump badging app/build/outputs/apk/release/app-release.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/AutoVault-$VERSION.apk"
+          (cd dist && sha256sum "AutoVault-$VERSION.apk" > "AutoVault-$VERSION.apk.sha256" && cat ./*.sha256)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoVault-release-apk
+          path: dist/
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: AutoVault-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  # Prepares a draft only. A draft is invisible to users and to the in-app updater
+  # until the repository owner publishes it by hand.
+  draft-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: AutoVault-release-apk
+          path: dist
+
+      - name: Create or refresh the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          APK="dist/AutoVault-$VERSION.apk"
+          cp .github/release-notes.md notes.md
+          printf '\nsha256: %s\n' "$(sha256sum "$APK" | cut -d ' ' -f 1)" >> notes.md
+          STATE=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case "$STATE" in
+            false) echo "$TAG is already published; leaving it untouched" ;;
+            true)
+              gh release upload "$TAG" "$APK" --clobber
+              gh release edit "$TAG" --draft --target "$GITHUB_SHA" --notes-file notes.md ;;
+            *)
+              gh release create "$TAG" "$APK" --draft --target "$GITHUB_SHA" --title "AutoVault $VERSION" --notes-file notes.md ;;
+          esac
