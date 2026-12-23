@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AutoVault</string>
+    <string name="app_name" translatable="false">AutoVault</string>
 
     <string name="watching_on">Watching is on</string>
     <string name="watching_off">Watching is off</string>
