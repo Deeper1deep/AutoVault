@@ -58,6 +58,10 @@ jobs:
       - name: Lint
         run: gradle --no-daemon lintDebug
 
+      - name: Lint findings
+        if: always()
+        run: find app/build -name 'lint-results-debug.txt' -exec cat {} +
+
       - name: Verify permissions, signature and package
         id: package
         run: |

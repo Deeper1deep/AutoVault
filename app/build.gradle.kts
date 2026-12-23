@@ -42,6 +42,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Also written as text so CI can print every finding in its log.
+    lint {
+        textReport = true
+    }
+
     buildFeatures {
         compose = true
     }
