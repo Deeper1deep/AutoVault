@@ -1,20 +1,22 @@
 package com.deeper.autovault.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +31,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deeper.autovault.R
+import com.deeper.autovault.capture.AccessLevel
+import com.deeper.autovault.capture.GalleryFolder
+import com.deeper.autovault.capture.MediaAccess
 import com.deeper.autovault.data.BackupMode
 import com.deeper.autovault.data.BackupSelection
 
@@ -39,30 +44,71 @@ private const val SEARCH_THRESHOLD = 8
 fun FoldersScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
-    val selection = settings.selection
-    LaunchedEffect(Unit) { viewModel.loadFolders() }
+    val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        viewModel.refreshPermissions()
+    }
+    // Looks again once access changes.
+    LaunchedEffect(permissions.media) { viewModel.loadFolders() }
 
-    Scaffold(topBar = { BackBar(stringResource(R.string.folders), onBack) }) { padding ->
-        val all = folders
-        if (all == null) {
-            CircularProgressIndicator(Modifier.padding(padding).padding(32.dp))
+    FoldersContent(
+        folders = folders,
+        selection = settings.selection,
+        hasAccess = permissions.media == AccessLevel.FULL || permissions.media == AccessLevel.ONE_TYPE,
+        onSelection = viewModel::setSelection,
+        onAllow = { launcher.launch(MediaAccess.requestPermissions()) },
+        onBack = onBack,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FoldersContent(
+    folders: List<GalleryFolder>?,
+    selection: BackupSelection,
+    hasAccess: Boolean,
+    onSelection: (BackupSelection) -> Unit,
+    onAllow: () -> Unit,
+    onBack: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+
+    Scaffold(topBar = { AutoVaultTopBar(stringResource(R.string.folders), onBack) }) { padding ->
+        if (folders == null) {
+            LoadingState(Modifier.padding(padding))
             return@Scaffold
         }
-        val paths = all.map { it.path }
-        val shown = all.filter { it.name.contains(query, true) || it.path.contains(query, true) }
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            item {
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val paths = folders.map { it.path }
+        val shown = folders.filter { it.name.contains(query, true) || it.path.contains(query, true) }
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = Spacing.screenCompact, vertical = Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!hasAccess) {
+                item(key = "access") {
+                    Notice(
+                        Tone.WARNING,
+                        stringResource(R.string.perm_media_title),
+                        Modifier.contentWidth(),
+                        body = stringResource(R.string.watching_no_access_detail),
+                    ) {
+                        PrimaryButton(stringResource(R.string.perm_media_button), onAllow, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            item(key = "presets") {
+                Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Preset(R.string.folders_everything, selection.mode == BackupMode.EVERYTHING) {
-                            viewModel.setSelection(BackupSelection(BackupMode.EVERYTHING))
+                            onSelection(BackupSelection(BackupMode.EVERYTHING))
                         }
                         Preset(R.string.folders_camera, selection.mode == BackupMode.CAMERA) {
-                            viewModel.setSelection(BackupSelection(BackupMode.CAMERA))
+                            onSelection(BackupSelection(BackupMode.CAMERA))
                         }
                         Preset(R.string.folders_custom, selection.mode == BackupMode.CUSTOM) {
-                            viewModel.setSelection(selection.toCustom(paths))
+                            onSelection(selection.toCustom(paths))
                         }
                     }
                     Text(
@@ -70,33 +116,44 @@ fun FoldersScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (all.size > SEARCH_THRESHOLD) {
+                    if (folders.size > SEARCH_THRESHOLD) {
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
                             label = { Text(stringResource(R.string.folders_search)) },
                             singleLine = true,
+                            shape = Radius.medium,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             }
             if (selection.mode == BackupMode.CUSTOM) {
-                item {
-                    SwitchRow(stringResource(R.string.folders_include_new), null, selection.includeNew) {
-                        viewModel.setSelection(selection.withIncludeNew(it, paths))
-                    }
+                item(key = "include-new") {
+                    SwitchCard(
+                        R.drawable.ic_sync,
+                        stringResource(R.string.folders_include_new),
+                        null,
+                        selection.includeNew,
+                    ) { onSelection(selection.withIncludeNew(it, paths)) }
                 }
             }
-            if (all.isEmpty()) {
-                item { Text(stringResource(R.string.folders_none), Modifier.padding(20.dp)) }
+            if (folders.isEmpty()) {
+                item(key = "none") {
+                    EmptyState(
+                        R.drawable.ic_folder,
+                        stringResource(R.string.folders_none_title),
+                        stringResource(R.string.folders_none),
+                    )
+                }
             }
             items(shown, key = { it.path }) { folder ->
-                SwitchRow(
+                SwitchCard(
+                    R.drawable.ic_folder,
                     folder.name,
                     stringResource(R.string.folders_items, folder.path.trim('/').ifEmpty { "/" }, folder.count),
                     selection.includes(folder.path),
-                ) { viewModel.setSelection(selection.withFolder(folder.path, it, paths)) }
+                ) { onSelection(selection.withFolder(folder.path, it, paths)) }
             }
         }
     }
@@ -107,24 +164,25 @@ private fun Preset(label: Int, selected: Boolean, onClick: () -> Unit) {
     FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(label)) })
 }
 
+/** A selected folder is tinted as well as switched on. */
 @Composable
-private fun SwitchRow(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun SwitchCard(icon: Int, title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    AutoVaultCard(
+        Modifier.contentWidth(),
+        color = if (checked) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        padding = 0.dp,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (detail != null) {
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = null)
+        SettingsRow(
+            icon,
+            title,
+            Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+            hint = detail,
+            tone = if (checked) Tone.INFO else Tone.NEUTRAL,
+            trailing = { SwitchTrailing(checked) },
+        )
     }
 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -140,24 +139,23 @@ internal fun PreviewContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (video) StatusLine(stringResource(R.string.video_no_playback), Tone.INFO)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        PrimaryButton(
-                            stringResource(R.string.restore),
-                            onRestore,
-                            Modifier.weight(1f),
-                            enabled = !restoring && picture != Picture.Missing,
-                            icon = R.drawable.ic_restore,
-                            busy = restoring,
-                        )
-                        SecondaryButton(
-                            stringResource(R.string.delete_copy),
-                            { confirmDelete = true },
-                            Modifier.weight(1f),
-                            enabled = !restoring,
-                            icon = R.drawable.ic_delete,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                    // Stacked, so that neither label has to wrap.
+                    PrimaryButton(
+                        stringResource(R.string.restore),
+                        onRestore,
+                        Modifier.fillMaxWidth(),
+                        enabled = !restoring && picture != Picture.Missing,
+                        icon = R.drawable.ic_restore,
+                        busy = restoring,
+                    )
+                    SecondaryButton(
+                        stringResource(R.string.delete_copy),
+                        { confirmDelete = true },
+                        Modifier.fillMaxWidth(),
+                        enabled = !restoring,
+                        icon = R.drawable.ic_delete,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }

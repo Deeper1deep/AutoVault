@@ -503,7 +503,8 @@ private fun UpdateBanner(update: UpdateState, actions: HomeActions) {
 }
 
 private fun openAppSettings(context: Context) {
-    context.startActivity(
+    openSystemScreen(
+        context,
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
     )
 }
