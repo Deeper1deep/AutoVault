@@ -30,9 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.deeper.autovault.R
 import com.deeper.autovault.data.SettingsState
-import com.deeper.autovault.update.UpdateProblem
 import com.deeper.autovault.update.UpdateState
 import com.deeper.autovault.update.Updater
 
@@ -59,7 +59,10 @@ internal class SettingsActions(
     val import: () -> Unit = {},
     val autoUpdate: (Boolean) -> Unit = {},
     val checkNow: () -> Unit = {},
+    val download: () -> Unit = {},
+    val install: () -> Unit = {},
 )
+
 
 @Composable
 fun SettingsScreen(
@@ -90,7 +93,10 @@ fun SettingsScreen(
             import = onImport,
             autoUpdate = viewModel::setAutoUpdate,
             checkNow = { Updater.checkNow(context) },
+            download = { Updater.download(context) },
+            install = { Updater.install(context) },
         ),
+
         snackbarHost = snackbarHost,
     )
 }
@@ -123,6 +129,7 @@ internal fun SettingsContent(
     }
 
     Scaffold(
+
         topBar = { AutoVaultTopBar(stringResource(R.string.settings), actions.back) },
         snackbarHost = snackbarHost,
     ) { padding ->
@@ -155,6 +162,7 @@ internal fun SettingsContent(
                     hint = stringResource(
                         if (batteryExempt) R.string.battery_exempt_note else R.string.battery_setting_hint,
                     ),
+
                     tone = if (batteryExempt) Tone.SUCCESS else Tone.WARNING,
                     onClick = actions.battery,
                 )
@@ -178,27 +186,7 @@ internal fun SettingsContent(
                 )
             }
             Group(R.string.section_updates) {
-                SettingsRow(
-                    R.drawable.ic_shield,
-                    stringResource(R.string.auto_update),
-                    Modifier.toggleable(settings.autoUpdate, role = Role.Switch, onValueChange = actions.autoUpdate),
-                    hint = stringResource(R.string.auto_update_hint),
-                    trailing = { SwitchTrailing(settings.autoUpdate) },
-                )
-                Divider()
-                val available = update.available
-                SettingsRow(
-                    R.drawable.ic_info,
-                    stringResource(R.string.check_now),
-                    hint = stringResource(R.string.version, version) + "\n" + when {
-                        update.checking -> stringResource(R.string.checking)
-                        update.problem == UpdateProblem.CHECK_FAILED -> stringResource(R.string.check_failed)
-                        available != null -> stringResource(R.string.update_available, available.version)
-                        update.problem == UpdateProblem.UP_TO_DATE -> stringResource(R.string.up_to_date)
-                        else -> ""
-                    },
-                    onClick = actions.checkNow,
-                )
+                UpdatesRows(settings.autoUpdate, update, version, actions)
             }
         }
     }
@@ -207,6 +195,7 @@ internal fun SettingsContent(
 @Composable
 private fun Group(title: Int, content: @Composable () -> Unit) {
     Column(
+
         Modifier.contentWidth().padding(top = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
