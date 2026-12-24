@@ -63,6 +63,11 @@ class Settings(context: Context) {
         store.edit { it[NOTIFY_DISMISSED] = true }
     }
 
+    /** Durable note that this install has had a vault key. */
+    suspend fun recordKeyCreated() {
+        if (store.data.first()[KEY_CREATED] != true) store.edit { it[KEY_CREATED] = true }
+    }
+
     suspend fun isKeepWatching(): Boolean = state.first().keepWatching
 
     suspend fun setKeepWatching(enabled: Boolean) {
@@ -173,5 +178,6 @@ class Settings(context: Context) {
         val EXCEPTIONS = stringSetPreferencesKey("backup_exceptions")
         val RESCAN = booleanPreferencesKey("rescan")
         val KEEP_WATCHING = booleanPreferencesKey("keep_watching")
+        val KEY_CREATED = booleanPreferencesKey("vault_key_created")
     }
 }

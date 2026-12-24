@@ -3,6 +3,7 @@ package com.deeper.autovault.capture
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
+import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.data.CopyRules
 import com.deeper.autovault.data.FailedItem
 import com.deeper.autovault.data.HandledEntry
@@ -14,6 +15,7 @@ import com.deeper.autovault.data.Settings
 import com.deeper.autovault.data.StabilityRules
 import com.deeper.autovault.data.VaultDatabase
 import com.deeper.autovault.data.VaultItem
+import com.deeper.autovault.data.VaultKeyGuard
 import com.deeper.autovault.data.VaultRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,8 @@ object CaptureEngine {
             if (!manual && !settings.isEnabled()) return@withLock false
             val kinds = MediaKind.entries.filter { MediaAccess.canRead(app, it) }
             if (kinds.isEmpty()) return@withLock false
+            // No key and copies that need it: stop, and leave everything as it is.
+            if (VaultKeyGuard.check(app) == KeyState.LOST) return@withLock false
             running.value = true
             try {
                 val repository = VaultRepository(app)

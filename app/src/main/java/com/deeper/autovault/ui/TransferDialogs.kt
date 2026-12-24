@@ -60,6 +60,7 @@ fun TransferDialogs(viewModel: MainViewModel) {
         is TransferState.Failed -> Result(
             buildString {
                 val reason = when {
+                    current.reason == TransferFailure.KEY_MISSING -> R.string.vault_lost_title
                     current.kind == TransferKind.EXPORT -> R.string.export_failed
                     current.reason == TransferFailure.WRONG_PASSWORD -> R.string.import_wrong_password
                     current.reason == TransferFailure.NOT_A_BACKUP -> R.string.import_not_backup

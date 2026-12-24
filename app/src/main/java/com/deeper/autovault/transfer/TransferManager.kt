@@ -7,9 +7,12 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.deeper.autovault.capture.CaptureEngine
 import com.deeper.autovault.capture.CopyVerifier
+import com.deeper.autovault.crypto.KeyState
+import com.deeper.autovault.crypto.VaultKeyMissingException
 import com.deeper.autovault.data.HandledEntry
 import com.deeper.autovault.data.VaultDatabase
 import com.deeper.autovault.data.VaultItem
+import com.deeper.autovault.data.VaultKeyGuard
 import com.deeper.autovault.data.VaultRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +36,7 @@ import kotlin.coroutines.coroutineContext
 
 enum class TransferKind { EXPORT, IMPORT }
 
-enum class TransferFailure { WRONG_PASSWORD, NOT_A_BACKUP, SPACE, OTHER }
+enum class TransferFailure { WRONG_PASSWORD, NOT_A_BACKUP, SPACE, KEY_MISSING, OTHER }
 
 sealed interface TransferState {
     data object Idle : TransferState
@@ -86,7 +89,8 @@ object TransferManager {
                 throw e
             } catch (e: Exception) {
                 Log.w("AutoVault", "Export failed", e)
-                mutable.value = TransferState.Failed(TransferKind.EXPORT, TransferFailure.OTHER, written)
+                val reason = if (e is VaultKeyMissingException) TransferFailure.KEY_MISSING else TransferFailure.OTHER
+                mutable.value = TransferState.Failed(TransferKind.EXPORT, reason, written)
             } finally {
                 password.fill('\u0000')
                 if (!complete) delete(app, target)
@@ -167,6 +171,7 @@ object TransferManager {
                     is WrongPasswordException -> TransferFailure.WRONG_PASSWORD
                     is NotABackupException -> TransferFailure.NOT_A_BACKUP
                     is NoSpaceException -> TransferFailure.SPACE
+                    is VaultKeyMissingException -> TransferFailure.KEY_MISSING
                     else -> TransferFailure.OTHER
                 }
                 mutable.value = TransferState.Failed(TransferKind.IMPORT, reason, counts.added)
@@ -187,6 +192,7 @@ object TransferManager {
         toGallery: Boolean,
         counts: ImportCounts,
     ) {
+        if (VaultKeyGuard.check(context) == KeyState.LOST) throw VaultKeyMissingException()
         val repository = VaultRepository(context)
         val database = VaultDatabase.get(context)
         val input = context.contentResolver.openInputStream(source) ?: throw IOException("Cannot read the file")

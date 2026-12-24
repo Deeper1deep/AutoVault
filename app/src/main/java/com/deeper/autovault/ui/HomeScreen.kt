@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deeper.autovault.R
+import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.capture.AccessLevel
 import com.deeper.autovault.capture.MediaAccess
 import com.deeper.autovault.data.MediaKind
@@ -103,6 +104,7 @@ fun HomeScreen(
         viewModel.refreshPermissions()
     }
 
+    val keyState by viewModel.keyState.collectAsStateWithLifecycle()
     val update by Updater.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(items.size) { viewModel.refreshStorage() }
@@ -129,6 +131,19 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (keyState == KeyState.LOST) {
+                item(key = "vault-lost") {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.vault_lost_title), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.vault_lost_body))
+                        }
+                    }
+                }
+            }
             if (update.available != null) {
                 item(key = "update") { UpdateBanner(update) }
             }

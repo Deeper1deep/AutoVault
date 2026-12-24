@@ -58,6 +58,9 @@ interface VaultDao {
     @Query("SELECT COUNT(*) FROM items WHERE kind = :kind AND mediaStoreId = :mediaStoreId AND size = :size")
     suspend fun presentCount(kind: MediaKind, mediaStoreId: Long, size: Long): Int
 
+    @Query("SELECT COUNT(*) FROM items")
+    suspend fun count(): Int
+
     @Insert
     suspend fun insert(item: VaultItem): Long
 

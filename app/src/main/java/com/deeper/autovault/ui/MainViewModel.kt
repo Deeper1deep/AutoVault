@@ -17,6 +17,7 @@ import com.deeper.autovault.data.BackupSelection
 import com.deeper.autovault.data.Settings
 import com.deeper.autovault.data.SettingsState
 import com.deeper.autovault.data.VaultItem
+import com.deeper.autovault.data.VaultKeyGuard
 import com.deeper.autovault.data.VaultRepository
 import com.deeper.autovault.media.Previews
 import com.deeper.autovault.security.PinStore
@@ -55,6 +56,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val previews = Previews(application, repository)
     val pins = PinStore(application)
 
+    val keyState = VaultKeyGuard.state
+
     val items = repository.observeItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val settingsState = settings.state
@@ -88,6 +91,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshPermissions() {
         permissionState.value = readPermissions()
         syncWatcher()
+        viewModelScope.launch { VaultKeyGuard.check(getApplication()) }
         runAutomaticPass()
     }
 

@@ -137,4 +137,7 @@
     <string name="keep_watching_off">Background watching is off: copies will only happen while the app is open. A 15-minute check still runs, but Android may delay it.</string>
     <string name="keep_watching_off_title">Stop watching in the background?</string>
     <string name="turn_off">Turn off</string>
+
+    <string name="vault_lost_title">This vault cannot be opened</string>
+    <string name="vault_lost_body">The encryption key that Android kept for this app is gone. The copies already here cannot be decrypted, by this app or any other. Nothing new is being copied, no new key has been made, and nothing has been deleted. If you exported an .avbackup file, delete these copies (or clear the app\'s data) and then import it.</string>
 </resources>
