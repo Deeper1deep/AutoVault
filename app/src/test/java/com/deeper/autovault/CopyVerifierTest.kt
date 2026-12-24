@@ -22,7 +22,7 @@ class CopyVerifierTest {
         val file = temporary()
         val result = CopyVerifier.encryptAndVerify(cipher, plain.inputStream(), file, "name") {}
         val out = ByteArrayOutputStream()
-        cipher.decrypt(file, "name", result.iv, out)
+        cipher.decrypt(file, "name", result.iv, ChunkedCipher.FORMAT_CURRENT, out)
         assertEquals(plain.size.toLong(), result.plainBytes)
         assertArrayEquals(plain, out.toByteArray())
     }

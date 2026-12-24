@@ -34,15 +34,16 @@ class VaultWriter(
         val temporary = File(directory, "${item.fileName}.tmp")
         val target = File(directory, item.fileName)
         // Not cancellable, so that the id is never lost once the row exists.
+        val versioned = item.copy(formatVersion = ChunkedCipher.FORMAT_CURRENT)
         val id = withContext(NonCancellable) {
-            dao.insert(item.copy(id = 0, state = ItemState.PENDING, iv = ByteArray(0)))
+            dao.insert(versioned.copy(id = 0, state = ItemState.PENDING, iv = ByteArray(0)))
         }
         var saved = false
         try {
             val result = CopyVerifier.encryptAndVerify(cipher, input, temporary, item.fileName, onChunk)
             if (!accept(result)) return null
             if (!temporary.renameTo(target)) throw IOException("Could not finish the encrypted file")
-            val stored = item.copy(
+            val stored = versioned.copy(
                 id = id,
                 state = ItemState.COMPLETE,
                 iv = result.iv,

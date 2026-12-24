@@ -11,6 +11,9 @@ import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Written by a newer app. The file is fine and must be left alone. */
+class UnsupportedFormatException(version: Int) : IOException("Unknown vault file format $version")
+
 class TruncatedFileException : IOException("Encrypted file is truncated")
 
 /**
@@ -20,6 +23,10 @@ class TruncatedFileException : IOException("Encrypted file is truncated")
  * single-message file would need as much RAM as the video itself. Each chunk is therefore
  * its own GCM message: `[12-byte IV][ciphertext + 16-byte tag]`. The IV of the first chunk
  * is the file's IV and is also stored in the database record.
+ *
+ * Each file has a format version, kept in its database record and, from version 2, bound
+ * into the authenticated data. Version 1 (every file written before versions existed) has
+ * the same layout. A future layout takes a new number; readers must keep the old ones.
  *
  * The additional authenticated data binds every chunk to its file name, its position and
  * whether it is the last one, so chunks cannot be swapped, reordered or cut off unnoticed.
@@ -35,6 +42,7 @@ class ChunkedCipher(
         output: OutputStream,
         context: String,
         onChunk: () -> Unit = {},
+        formatVersion: Int = FORMAT_CURRENT,
     ): Result {
         var current = ByteArray(chunkSize)
         var next = ByteArray(chunkSize)
@@ -52,7 +60,7 @@ class ChunkedCipher(
             cipher.init(Cipher.ENCRYPT_MODE, keyProvider())
             val iv = cipher.iv
             check(iv.size == IV_BYTES) { "Unexpected IV length ${iv.size}" }
-            cipher.updateAAD(aad(context, index, last))
+            cipher.updateAAD(aad(formatVersion, context, index, last))
             val encrypted = cipher.doFinal(current, 0, currentLength)
             output.write(iv)
             output.write(encrypted)
@@ -75,10 +83,11 @@ class ChunkedCipher(
         file: File,
         context: String,
         expectedIv: ByteArray?,
+        formatVersion: Int,
         output: OutputStream,
         onChunk: () -> Unit = {},
     ) {
-        open(file, context, expectedIv).use { reader ->
+        open(file, context, expectedIv, formatVersion).use { reader ->
             for (index in 0 until reader.chunkCount) {
                 onChunk()
                 output.write(reader.chunk(index))
@@ -88,13 +97,14 @@ class ChunkedCipher(
     }
 
     /** Random access to the plaintext without ever writing it to disk. */
-    fun open(file: File, context: String, expectedIv: ByteArray?): Reader =
-        Reader(file, context, expectedIv)
+    fun open(file: File, context: String, expectedIv: ByteArray?, formatVersion: Int): Reader =
+        Reader(file, context, expectedIv, formatVersion)
 
     inner class Reader internal constructor(
         file: File,
         private val context: String,
         private val expectedIv: ByteArray?,
+        private val formatVersion: Int,
     ) : Closeable {
         private val raf = RandomAccessFile(file, "r")
         private val sealedChunk = (chunkSize + OVERHEAD).toLong()
@@ -107,6 +117,10 @@ class ChunkedCipher(
         private var cached = ByteArray(0)
 
         init {
+            if (formatVersion !in FORMAT_LEGACY..FORMAT_CURRENT) {
+                raf.close()
+                throw UnsupportedFormatException(formatVersion)
+            }
             if (chunkCount == 0L || length - (chunkCount - 1) * sealedChunk < OVERHEAD) {
                 raf.close()
                 throw TruncatedFileException()
@@ -125,7 +139,7 @@ class ChunkedCipher(
             }
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, keyProvider(), GCMParameterSpec(TAG_BITS, iv))
-            cipher.updateAAD(aad(context, index, index == chunkCount - 1))
+            cipher.updateAAD(aad(formatVersion, context, index, index == chunkCount - 1))
             cached = cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
             cachedIndex = index
             return cached
@@ -151,9 +165,16 @@ class ChunkedCipher(
         override fun close() = raf.close()
     }
 
-    private fun aad(context: String, index: Long, last: Boolean): ByteArray {
+    private fun aad(formatVersion: Int, context: String, index: Long, last: Boolean): ByteArray {
         val name = context.toByteArray(Charsets.UTF_8)
-        return ByteBuffer.allocate(name.size + 9)
+        // Version 1 had no prefix and must stay byte for byte as it was.
+        val prefix = if (formatVersion == FORMAT_LEGACY) {
+            ByteArray(0)
+        } else {
+            "AVF".toByteArray(Charsets.US_ASCII) + formatVersion.toByte()
+        }
+        return ByteBuffer.allocate(prefix.size + name.size + 9)
+            .put(prefix)
             .put(name)
             .putLong(index)
             .put(if (last) 1.toByte() else 0.toByte())
@@ -171,6 +192,8 @@ class ChunkedCipher(
     }
 
     companion object {
+        const val FORMAT_LEGACY = 1
+        const val FORMAT_CURRENT = 2
         const val DEFAULT_CHUNK_SIZE = 1 shl 20
         const val IV_BYTES = 12
         private const val TAG_BITS = 128

@@ -1,6 +1,7 @@
 package com.deeper.autovault
 
 import com.deeper.autovault.crypto.ChunkedCipher
+import com.deeper.autovault.crypto.UnsupportedFormatException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,9 +24,14 @@ class ChunkedCipherTest {
         return file to result
     }
 
-    private fun open(file: File, iv: ByteArray?, context: String = "name"): ByteArray {
+    private fun open(
+        file: File,
+        iv: ByteArray?,
+        context: String = "name",
+        version: Int = ChunkedCipher.FORMAT_CURRENT,
+    ): ByteArray {
         val out = ByteArrayOutputStream()
-        cipher.decrypt(file, context, iv, out)
+        cipher.decrypt(file, context, iv, version, out)
         return out.toByteArray()
     }
 
@@ -51,7 +57,7 @@ class ChunkedCipherTest {
     fun randomAccessReadsTheRightBytes() {
         val plain = sample(500)
         val (file, result) = seal(plain)
-        cipher.open(file, "name", result.iv).use { reader ->
+        cipher.open(file, "name", result.iv, ChunkedCipher.FORMAT_CURRENT).use { reader ->
             assertEquals(500, reader.size)
             val buffer = ByteArray(10)
             assertEquals(4, reader.read(60, buffer, 0, 10)) // stops at the chunk edge
@@ -71,5 +77,27 @@ class ChunkedCipherTest {
 
         file.writeBytes(original.also { it[20] = (it[20] + 1).toByte() })
         assertTrue(fails { open(file, result.iv) })
+    }
+
+    @Test
+    fun filesWrittenBeforeVersionsStillOpen() {
+        for (size in listOf(0, 10, 64, 200)) {
+            val plain = sample(size)
+            val file = File.createTempFile("legacy", ".bin").apply { deleteOnExit() }
+            val iv = LegacyFile.write(file, key, "name", plain, chunkSize = 64)
+            assertArrayEquals(plain, open(file, iv, version = ChunkedCipher.FORMAT_LEGACY))
+        }
+    }
+
+    @Test(expected = Exception::class)
+    fun theVersionIsAuthenticated() {
+        val (file, result) = seal(sample(100))
+        open(file, result.iv, version = ChunkedCipher.FORMAT_LEGACY)
+    }
+
+    @Test(expected = UnsupportedFormatException::class)
+    fun aNewerFormatIsRefusedNotMisread() {
+        val (file, result) = seal(sample(100))
+        open(file, result.iv, version = ChunkedCipher.FORMAT_CURRENT + 1)
     }
 }

@@ -21,6 +21,6 @@ class DuplicateFinder(
 
     /** Older copies have no stored hash. An unreadable one matches nothing, so the import is kept. */
     private suspend fun hashOf(item: VaultItem): String? = item.contentHash ?: runCatching {
-        ContentHash.of(cipher, File(directory, item.fileName), item.fileName)
+        ContentHash.of(cipher, File(directory, item.fileName), item.fileName, item.formatVersion)
     }.getOrNull()?.also { dao.setContentHash(item.id, it) }
 }

@@ -25,7 +25,7 @@ object CopyVerifier {
         }
         val written = MessageDigest.getInstance("SHA-256")
         DigestOutputStream(Discard, written).use {
-            cipher.decrypt(file, context, result.iv, it, onChunk)
+            cipher.decrypt(file, context, result.iv, ChunkedCipher.FORMAT_CURRENT, it, onChunk)
         }
         val digest = read.digest()
         if (!MessageDigest.isEqual(digest, written.digest())) {

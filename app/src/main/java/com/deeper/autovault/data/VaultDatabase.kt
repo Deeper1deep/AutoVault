@@ -14,6 +14,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.deeper.autovault.crypto.ChunkedCipher
 import kotlinx.coroutines.flow.Flow
 
 enum class ItemState {
@@ -45,6 +46,8 @@ data class VaultItem(
     @ColumnInfo(defaultValue = "'COMPLETE'") val state: ItemState = ItemState.COMPLETE,
     /** SHA-256 of the plaintext, or null for copies made before it was recorded. */
     val contentHash: String? = null,
+    /** See [ChunkedCipher]. Rows from before this column are version 1. */
+    @ColumnInfo(defaultValue = "1") val formatVersion: Int = ChunkedCipher.FORMAT_LEGACY,
 )
 
 /** Ledger of everything ever copied. It outlives deleted copies so they are not copied again. */
@@ -144,7 +147,13 @@ object VaultMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4)
+    private val FROM_4_TO_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `items` ADD COLUMN `formatVersion` INTEGER NOT NULL DEFAULT 1")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4, FROM_4_TO_5)
 }
 
 @Database(entities = [VaultItem::class, HandledEntry::class], version = VaultDatabase.VERSION, exportSchema = true)
@@ -152,7 +161,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun dao(): VaultDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         private const val NAME = "vault.db"
 
         /** The only way the database is opened, so tests run the same migrations. */

@@ -26,7 +26,7 @@ class VaultRepository(context: Context) {
 
     fun file(item: VaultItem) = File(directory, item.fileName)
 
-    fun open(item: VaultItem) = cipher.open(file(item), item.fileName, item.iv)
+    fun open(item: VaultItem) = cipher.open(file(item), item.fileName, item.iv, item.formatVersion)
 
     suspend fun delete(item: VaultItem) = withContext(Dispatchers.IO) {
         // Marked first, so an interrupted delete is finished later instead of "recovered".
@@ -56,7 +56,7 @@ class VaultRepository(context: Context) {
             val job = coroutineContext
             val output = resolver.openOutputStream(target) ?: throw IOException("Cannot write to the gallery")
             output.use {
-                cipher.decrypt(file(item), item.fileName, item.iv, it) { job.ensureActive() }
+                cipher.decrypt(file(item), item.fileName, item.iv, item.formatVersion, it) { job.ensureActive() }
             }
             val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             resolver.update(target, published, null, null)

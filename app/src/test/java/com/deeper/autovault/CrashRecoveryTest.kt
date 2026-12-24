@@ -48,6 +48,7 @@ class CrashRecoveryTest {
         kind = MediaKind.IMAGE, displayName = "$name.jpg", mimeType = "image/jpeg",
         sizeBytes = jpeg.size.toLong(), mediaStoreSize = jpeg.size.toLong(), dateModified = 5, dateTaken = 6,
         relativePath = "DCIM/", mediaStoreId = 7, fileName = name, iv = ByteArray(0), createdAt = 8, state = state,
+        formatVersion = ChunkedCipher.FORMAT_CURRENT,
     )
 
     private fun seal(name: String) = File(directory, name).also { file ->
@@ -69,7 +70,7 @@ class CrashRecoveryTest {
         val item = database.dao().all().single()
         assertEquals("a.jpg", item.displayName)
         assertEquals(jpeg.size.toLong(), item.sizeBytes)
-        cipher.open(File(directory, "a"), "a", item.iv).use { assertEquals(jpeg.size.toLong(), it.size) }
+        cipher.open(File(directory, "a"), "a", item.iv, item.formatVersion).use { assertEquals(jpeg.size.toLong(), it.size) }
     }
 
     @Test
@@ -91,6 +92,13 @@ class CrashRecoveryTest {
         reconcile()
         assertEquals(listOf("recovered_orphan.jpg"), names())
         assertFalse(File(directory, "junk").exists())
+    }
+
+    @Test
+    fun anOldFormatFileWithoutARowIsRecoveredToo() = runBlocking {
+        LegacyFile.write(File(directory, "older"), key, "older", jpeg, chunkSize = 64)
+        reconcile()
+        assertEquals(ChunkedCipher.FORMAT_LEGACY, database.dao().all().single().formatVersion)
     }
 
     @Test
@@ -132,8 +140,8 @@ class CrashRecoveryTest {
 
     @Test
     fun aCopyWithoutAStoredHashIsStillMatched() = runBlocking {
-        seal("old")
-        database.dao().insert(record("old"))
+        LegacyFile.write(File(directory, "old"), key, "old", jpeg, chunkSize = 64)
+        database.dao().insert(record("old").copy(formatVersion = ChunkedCipher.FORMAT_LEGACY))
         val finder = DuplicateFinder(database.dao(), cipher, directory)
         val expected = MessageDigest.getInstance("SHA-256").digest(jpeg).toHex()
         assertTrue(finder.isAmong(finder.candidates("old.jpg", jpeg.size.toLong(), 6), expected))

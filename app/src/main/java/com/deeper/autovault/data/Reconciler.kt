@@ -22,7 +22,13 @@ class Reconciler(
     private val directory: File,
 ) {
     private sealed interface Check {
-        class Readable(val iv: ByteArray, val size: Long, val header: ByteArray, val sha256: String) : Check
+        class Readable(
+            val iv: ByteArray,
+            val size: Long,
+            val header: ByteArray,
+            val sha256: String,
+            val formatVersion: Int,
+        ) : Check
 
         /** Truncated or failing authentication: no key will ever open it. */
         data object Broken : Check
@@ -41,7 +47,7 @@ class Reconciler(
                 dao.delete(item.id)
                 continue
             }
-            when (val check = check(file)) {
+            when (val check = check(file, item.formatVersion)) {
                 is Check.Readable -> {
                     dao.markHandled(HandledEntry(item.kind, item.mediaStoreId, item.mediaStoreSize, item.dateModified))
                     dao.complete(item.id, check.iv, check.size, check.sha256)
@@ -63,7 +69,7 @@ class Reconciler(
         val known = dao.fileNames().toHashSet()
         for (file in files) {
             if (file.name in known) continue
-            when (val check = check(file)) {
+            when (val check = checkAnyVersion(file)) {
                 is Check.Readable -> dao.insert(recovered(file, check))
                 Check.Broken -> file.delete()
                 Check.Unknown -> Unit
@@ -88,17 +94,31 @@ class Reconciler(
             iv = check.iv,
             createdAt = modified,
             contentHash = check.sha256,
+            formatVersion = check.formatVersion,
         )
     }
 
+    /** Without a record the version is found by trying; broken only if no version opens it. */
+    private fun checkAnyVersion(file: File): Check {
+        var result: Check = Check.Broken
+        for (version in ChunkedCipher.FORMAT_CURRENT downTo ChunkedCipher.FORMAT_LEGACY) {
+            when (val check = check(file, version)) {
+                is Check.Readable -> return check
+                Check.Unknown -> result = Check.Unknown
+                Check.Broken -> Unit
+            }
+        }
+        return result
+    }
+
     /** Decrypts the whole file, keeping nothing but its size and first bytes. */
-    private fun check(file: File): Check = try {
+    private fun check(file: File, formatVersion: Int): Check = try {
         val header = Header()
-        val iv = cipher.open(file, file.name, null).use { reader ->
+        val iv = cipher.open(file, file.name, null, formatVersion).use { reader ->
             for (index in 0 until reader.chunkCount) header.write(reader.chunk(index))
             reader.firstIv()
         }
-        Check.Readable(iv, header.total, header.bytes(), header.sha256())
+        Check.Readable(iv, header.total, header.bytes(), header.sha256(), formatVersion)
     } catch (e: AEADBadTagException) {
         Check.Broken
     } catch (e: TruncatedFileException) {
