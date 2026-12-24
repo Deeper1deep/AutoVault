@@ -7,7 +7,7 @@ import android.util.Log
 import com.deeper.autovault.capture.CaptureEngine
 import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.crypto.VaultKeyMissingException
-import com.deeper.autovault.data.HandledEntry
+import com.deeper.autovault.data.DuplicateFinder
 import com.deeper.autovault.data.VaultDatabase
 import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.data.VaultKeyGuard
@@ -204,29 +204,22 @@ object TransferManager {
                 job.ensureActive()
                 val entry = ArchiveFormat.readEntry(data) ?: break
                 val bytes = BoundedInputStream(data, entry.size)
-                val present = database.dao()
-                    .presentCount(entry.kind, entry.mediaStoreId, entry.mediaStoreSize) > 0
-                if (present) {
-                    while (true) {
-                        job.ensureActive()
-                        val count = bytes.read(buffer)
-                        if (count < 0) break
-                        done += count
-                        progress(TransferKind.IMPORT, done, total, counts.added)
-                    }
-                    counts.skipped++
-                    continue
-                }
+                val finder = DuplicateFinder(database.dao(), repository.cipher, repository.directory)
+                val candidates = finder.candidates(entry.displayName, entry.size, entry.dateTaken)
                 if (repository.directory.usableSpace < entry.size + SPACE_MARGIN_BYTES) throw NoSpaceException()
 
                 // The capture engine must not run here: it removes temporary files.
                 val item = CaptureEngine.exclusive {
                     // Called for each chunk written and again for each chunk verified.
-                    store(database, repository, entry, bytes) {
+                    store(database, repository, entry, bytes, { finder.isAmong(candidates, it) }) {
                         job.ensureActive()
                         progress(TransferKind.IMPORT, done, total, counts.added)
                         done = minOf(total, done + (1 shl 19))
                     }
+                }
+                if (item == null) {
+                    counts.skipped++
+                    continue
                 }
                 counts.added++
                 if (toGallery) {
@@ -248,8 +241,9 @@ object TransferManager {
         repository: VaultRepository,
         entry: ArchiveEntry,
         bytes: BoundedInputStream,
+        alreadyHeld: suspend (String) -> Boolean,
         onChunk: () -> Unit,
-    ): VaultItem {
+    ): VaultItem? {
         val record = VaultItem(
             kind = entry.kind,
             displayName = entry.displayName,
@@ -264,12 +258,12 @@ object TransferManager {
             iv = ByteArray(0),
             createdAt = entry.createdAt,
         )
-        val handled = HandledEntry(entry.kind, entry.mediaStoreId, entry.mediaStoreSize, entry.dateModified)
+        // No ledger entry: an id from another phone means nothing to this one's capture.
         val writer = VaultWriter(database, repository.cipher, repository.directory)
-        return writer.write(record, bytes, handled, onChunk) { result ->
+        return writer.write(record, bytes, handled = null, onChunk) { result ->
             if (result.plainBytes != entry.size) throw IOException("Backup is incomplete")
-            true
-        } ?: throw IOException("Could not store the item")
+            !alreadyHeld(result.sha256)
+        }
     }
 
     private fun progress(kind: TransferKind, done: Long, total: Long, items: Int) {

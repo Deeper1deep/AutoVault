@@ -6,6 +6,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.security.GeneralSecurityException
+import java.security.MessageDigest
 import javax.crypto.AEADBadTagException
 
 /**
@@ -21,7 +22,7 @@ class Reconciler(
     private val directory: File,
 ) {
     private sealed interface Check {
-        class Readable(val iv: ByteArray, val size: Long, val header: ByteArray) : Check
+        class Readable(val iv: ByteArray, val size: Long, val header: ByteArray, val sha256: String) : Check
 
         /** Truncated or failing authentication: no key will ever open it. */
         data object Broken : Check
@@ -43,7 +44,7 @@ class Reconciler(
             when (val check = check(file)) {
                 is Check.Readable -> {
                     dao.markHandled(HandledEntry(item.kind, item.mediaStoreId, item.mediaStoreSize, item.dateModified))
-                    dao.complete(item.id, check.iv, check.size)
+                    dao.complete(item.id, check.iv, check.size, check.sha256)
                 }
                 Check.Broken -> {
                     file.delete()
@@ -86,6 +87,7 @@ class Reconciler(
             fileName = file.name,
             iv = check.iv,
             createdAt = modified,
+            contentHash = check.sha256,
         )
     }
 
@@ -96,7 +98,7 @@ class Reconciler(
             for (index in 0 until reader.chunkCount) header.write(reader.chunk(index))
             reader.firstIv()
         }
-        Check.Readable(iv, header.total, header.bytes())
+        Check.Readable(iv, header.total, header.bytes(), header.sha256())
     } catch (e: AEADBadTagException) {
         Check.Broken
     } catch (e: TruncatedFileException) {
@@ -114,12 +116,17 @@ class Reconciler(
         var total = 0L
             private set
 
+        private val digest = MessageDigest.getInstance("SHA-256")
+
+        fun sha256() = digest.digest().toHex()
+
         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
 
         override fun write(b: ByteArray, off: Int, len: Int) {
             if (total < first.size) {
                 System.arraycopy(b, off, first, total.toInt(), minOf(len.toLong(), first.size - total).toInt())
             }
+            digest.update(b, off, len)
             total += len
         }
 

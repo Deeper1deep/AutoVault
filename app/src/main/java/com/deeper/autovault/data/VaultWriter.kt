@@ -28,7 +28,7 @@ class VaultWriter(
         input: InputStream,
         handled: HandledEntry?,
         onChunk: () -> Unit = {},
-        accept: suspend (ChunkedCipher.Result) -> Boolean = { true },
+        accept: suspend (CopyVerifier.Verified) -> Boolean = { true },
     ): VaultItem? {
         val dao = database.dao()
         val temporary = File(directory, "${item.fileName}.tmp")
@@ -42,11 +42,17 @@ class VaultWriter(
             val result = CopyVerifier.encryptAndVerify(cipher, input, temporary, item.fileName, onChunk)
             if (!accept(result)) return null
             if (!temporary.renameTo(target)) throw IOException("Could not finish the encrypted file")
-            val stored = item.copy(id = id, state = ItemState.COMPLETE, iv = result.iv, sizeBytes = result.plainBytes)
+            val stored = item.copy(
+                id = id,
+                state = ItemState.COMPLETE,
+                iv = result.iv,
+                sizeBytes = result.plainBytes,
+                contentHash = result.sha256,
+            )
             withContext(NonCancellable) {
                 database.withTransaction {
                     handled?.let { dao.markHandled(it) }
-                    dao.complete(id, result.iv, result.plainBytes)
+                    dao.complete(id, result.iv, result.plainBytes, result.sha256)
                 }
                 saved = true
             }

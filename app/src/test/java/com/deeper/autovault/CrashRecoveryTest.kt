@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.deeper.autovault.crypto.ChunkedCipher
+import com.deeper.autovault.data.DuplicateFinder
+import com.deeper.autovault.data.toHex
 import com.deeper.autovault.data.ItemState
 import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.Reconciler
@@ -15,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +26,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.security.MessageDigest
 import javax.crypto.KeyGenerator
 
 /** Each case sets up what a process killed at one point would leave, then reconciles. */
@@ -105,6 +109,40 @@ class CrashRecoveryTest {
         }
         val outcome = runCatching { VaultWriter(database, cipher, directory).write(record("x"), failing, null) }
         assertTrue(outcome.isFailure)
+        assertTrue(rows().isEmpty())
+        assertTrue(directory.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun importMatchesContentNotMediaStoreIds() = runBlocking {
+        val writer = VaultWriter(database, cipher, directory)
+        writer.write(record("here"), jpeg.inputStream(), null)
+        val finder = DuplicateFinder(database.dao(), cipher, directory)
+        val size = jpeg.size.toLong()
+        val hash = writer.write(record("probe"), jpeg.inputStream(), null)!!.contentHash!!
+
+        // Same name, size, date and bytes: already held, whatever id the other phone gave it.
+        val candidates = finder.candidates("here.jpg", size, 6)
+        assertTrue(finder.isAmong(candidates, hash))
+        // Same id and size but another name, date or content: a different file.
+        assertTrue(finder.candidates("other.jpg", size, 6).isEmpty())
+        assertTrue(finder.candidates("here.jpg", size, 7).isEmpty())
+        assertFalse(finder.isAmong(candidates, "0".repeat(64)))
+    }
+
+    @Test
+    fun aCopyWithoutAStoredHashIsStillMatched() = runBlocking {
+        seal("old")
+        database.dao().insert(record("old"))
+        val finder = DuplicateFinder(database.dao(), cipher, directory)
+        val expected = MessageDigest.getInstance("SHA-256").digest(jpeg).toHex()
+        assertTrue(finder.isAmong(finder.candidates("old.jpg", jpeg.size.toLong(), 6), expected))
+    }
+
+    @Test
+    fun aTurnedDownWriteLeavesNothing() = runBlocking {
+        val stored = VaultWriter(database, cipher, directory).write(record("dup"), jpeg.inputStream(), null) { false }
+        assertNull(stored)
         assertTrue(rows().isEmpty())
         assertTrue(directory.listFiles().orEmpty().isEmpty())
     }

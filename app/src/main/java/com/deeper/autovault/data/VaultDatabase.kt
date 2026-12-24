@@ -43,6 +43,8 @@ data class VaultItem(
     val iv: ByteArray,
     val createdAt: Long,
     @ColumnInfo(defaultValue = "'COMPLETE'") val state: ItemState = ItemState.COMPLETE,
+    /** SHA-256 of the plaintext, or null for copies made before it was recorded. */
+    val contentHash: String? = null,
 )
 
 /** Ledger of everything ever copied. It outlives deleted copies so they are not copied again. */
@@ -65,8 +67,14 @@ interface VaultDao {
     @Query("SELECT * FROM items WHERE state = 'COMPLETE' ORDER BY id")
     suspend fun all(): List<VaultItem>
 
-    @Query("SELECT COUNT(*) FROM items WHERE kind = :kind AND mediaStoreId = :mediaStoreId AND size = :size AND state = 'COMPLETE'")
-    suspend fun presentCount(kind: MediaKind, mediaStoreId: Long, size: Long): Int
+    @Query(
+        "SELECT * FROM items WHERE displayName = :name AND sizeBytes = :size AND dateTaken = :dateTaken " +
+            "AND state = 'COMPLETE'",
+    )
+    suspend fun lookalikes(name: String, size: Long, dateTaken: Long): List<VaultItem>
+
+    @Query("UPDATE items SET contentHash = :hash WHERE id = :id")
+    suspend fun setContentHash(id: Long, hash: String)
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun count(): Int
@@ -77,8 +85,11 @@ interface VaultDao {
     @Query("SELECT fileName FROM items")
     suspend fun fileNames(): List<String>
 
-    @Query("UPDATE items SET state = 'COMPLETE', iv = :iv, sizeBytes = :sizeBytes WHERE id = :id")
-    suspend fun complete(id: Long, iv: ByteArray, sizeBytes: Long)
+    @Query(
+        "UPDATE items SET state = 'COMPLETE', iv = :iv, sizeBytes = :sizeBytes, contentHash = :hash " +
+            "WHERE id = :id",
+    )
+    suspend fun complete(id: Long, iv: ByteArray, sizeBytes: Long, hash: String?)
 
     @Query("UPDATE items SET state = 'DELETING' WHERE id = :id")
     suspend fun markDeleting(id: Long)
@@ -127,7 +138,13 @@ object VaultMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3)
+    private val FROM_3_TO_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `items` ADD COLUMN `contentHash` TEXT")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4)
 }
 
 @Database(entities = [VaultItem::class, HandledEntry::class], version = VaultDatabase.VERSION, exportSchema = true)
@@ -135,7 +152,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun dao(): VaultDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         private const val NAME = "vault.db"
 
         /** The only way the database is opened, so tests run the same migrations. */
