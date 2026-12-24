@@ -16,6 +16,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
+enum class ItemState {
+    /** Being written; not shown until complete. */
+    PENDING,
+    COMPLETE,
+
+    /** The user deleted it; the file and row are on their way out. */
+    DELETING,
+}
+
 @Entity(tableName = "items", indices = [Index("dateTaken"), Index("kind", "size", "dateModified")])
 data class VaultItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -33,6 +42,7 @@ data class VaultItem(
     val fileName: String,
     val iv: ByteArray,
     val createdAt: Long,
+    @ColumnInfo(defaultValue = "'COMPLETE'") val state: ItemState = ItemState.COMPLETE,
 )
 
 /** Ledger of everything ever copied. It outlives deleted copies so they are not copied again. */
@@ -46,20 +56,32 @@ data class HandledEntry(
 
 @Dao
 interface VaultDao {
-    @Query("SELECT * FROM items ORDER BY dateTaken DESC, id DESC")
+    @Query("SELECT * FROM items WHERE state = 'COMPLETE' ORDER BY dateTaken DESC, id DESC")
     fun observeAll(): Flow<List<VaultItem>>
 
     @Query("SELECT * FROM items WHERE id = :id")
     suspend fun byId(id: Long): VaultItem?
 
-    @Query("SELECT * FROM items ORDER BY id")
+    @Query("SELECT * FROM items WHERE state = 'COMPLETE' ORDER BY id")
     suspend fun all(): List<VaultItem>
 
-    @Query("SELECT COUNT(*) FROM items WHERE kind = :kind AND mediaStoreId = :mediaStoreId AND size = :size")
+    @Query("SELECT COUNT(*) FROM items WHERE kind = :kind AND mediaStoreId = :mediaStoreId AND size = :size AND state = 'COMPLETE'")
     suspend fun presentCount(kind: MediaKind, mediaStoreId: Long, size: Long): Int
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM items WHERE state != 'COMPLETE'")
+    suspend fun unfinished(): List<VaultItem>
+
+    @Query("SELECT fileName FROM items")
+    suspend fun fileNames(): List<String>
+
+    @Query("UPDATE items SET state = 'COMPLETE', iv = :iv, sizeBytes = :sizeBytes WHERE id = :id")
+    suspend fun complete(id: Long, iv: ByteArray, sizeBytes: Long)
+
+    @Query("UPDATE items SET state = 'DELETING' WHERE id = :id")
+    suspend fun markDeleting(id: Long)
 
     @Insert
     suspend fun insert(item: VaultItem): Long
@@ -79,7 +101,7 @@ interface VaultDao {
     /** Also matches by name, in case the media database was rebuilt and ids changed. */
     @Query(
         "SELECT COUNT(*) FROM items WHERE kind = :kind AND size = :size AND dateModified = :dateModified " +
-            "AND (mediaStoreId = :mediaStoreId OR displayName = :name)",
+            "AND (mediaStoreId = :mediaStoreId OR displayName = :name) AND state = 'COMPLETE'",
     )
     suspend fun inVaultCount(kind: MediaKind, mediaStoreId: Long, size: Long, dateModified: Long, name: String): Int
 }
@@ -99,7 +121,13 @@ object VaultMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2)
+    private val FROM_2_TO_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `items` ADD COLUMN `state` TEXT NOT NULL DEFAULT 'COMPLETE'")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3)
 }
 
 @Database(entities = [VaultItem::class, HandledEntry::class], version = VaultDatabase.VERSION, exportSchema = true)
@@ -107,7 +135,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun dao(): VaultDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         private const val NAME = "vault.db"
 
         /** The only way the database is opened, so tests run the same migrations. */

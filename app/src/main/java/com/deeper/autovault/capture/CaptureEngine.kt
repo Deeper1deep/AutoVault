@@ -2,7 +2,6 @@ package com.deeper.autovault.capture
 
 import android.content.Context
 import android.util.Log
-import androidx.room.withTransaction
 import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.data.CopyRules
 import com.deeper.autovault.data.FailedItem
@@ -10,6 +9,7 @@ import com.deeper.autovault.data.HandledEntry
 import com.deeper.autovault.data.MediaCandidate
 import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.PassError
+import com.deeper.autovault.data.Reconciler
 import com.deeper.autovault.data.Probe
 import com.deeper.autovault.data.Settings
 import com.deeper.autovault.data.StabilityRules
@@ -17,9 +17,9 @@ import com.deeper.autovault.data.VaultDatabase
 import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.data.VaultKeyGuard
 import com.deeper.autovault.data.VaultRepository
+import com.deeper.autovault.data.VaultWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.UUID
@@ -60,7 +59,7 @@ object CaptureEngine {
             running.value = true
             try {
                 val repository = VaultRepository(app)
-                removeLeftovers(repository)
+                reconcileLocked(app, repository)
                 settings.applyRescanRequest()
                 var error = PassError.NONE
                 var waiting = false
@@ -202,66 +201,51 @@ object CaptureEngine {
         item: MediaCandidate,
         expected: Probe,
     ): Outcome {
-        val name = UUID.randomUUID().toString()
-        val temporary = File(repository.directory, "$name.tmp")
-        val target = File(repository.directory, name)
-        var saved = false
-        try {
-            val input = context.contentResolver.openInputStream(MediaStoreSource.uri(item.kind, item.id))
-                ?: throw IOException("No stream for item ${item.id}")
-            val job = kotlin.coroutines.coroutineContext
-            val result = input.use { source ->
-                CopyVerifier.encryptAndVerify(repository.cipher, source, temporary, name) { job.ensureActive() }
+        val input = context.contentResolver.openInputStream(MediaStoreSource.uri(item.kind, item.id))
+            ?: throw IOException("No stream for item ${item.id}")
+        val record = VaultItem(
+            kind = item.kind,
+            displayName = item.displayName,
+            mimeType = item.mimeType,
+            sizeBytes = item.size,
+            mediaStoreSize = item.size,
+            dateModified = item.dateModified,
+            dateTaken = item.effectiveDateTaken,
+            relativePath = item.relativePath,
+            mediaStoreId = item.id,
+            fileName = UUID.randomUUID().toString(),
+            iv = ByteArray(0),
+            createdAt = System.currentTimeMillis(),
+        )
+        val job = kotlin.coroutines.coroutineContext
+        val writer = VaultWriter(VaultDatabase.get(context), repository.cipher, repository.directory)
+        val stored = input.use { source ->
+            writer.write(
+                record,
+                source,
+                HandledEntry(item.kind, item.id, item.size, item.dateModified),
+                onChunk = { job.ensureActive() },
+            ) { result ->
+                // The file must still be what it was, and all of it must have been read.
+                // A file deleted during the copy was still read completely, so it is kept.
+                val after = runCatching { probe(context, item) }.getOrNull()
+                (after == null || after == expected) &&
+                    (expected.fileLength < 0 || expected.fileLength == result.plainBytes)
             }
-            // The file must still be what it was, and everything in it must have been read.
-            // A file deleted during the copy was still read completely, so it is kept.
-            val after = runCatching { probe(context, item) }.getOrNull()
-            if (after != null && after != expected) return Outcome.NOT_READY
-            if (expected.fileLength >= 0 && expected.fileLength != result.plainBytes) return Outcome.NOT_READY
-            if (!temporary.renameTo(target)) throw IOException("Could not finish the encrypted file")
+        } ?: return Outcome.NOT_READY
+        Notifier.notifySaved(context, stored.id, item.kind, item.displayName)
+        return Outcome.COPIED
+    }
 
-            val database = VaultDatabase.get(context)
-            // Not cancellable: once the record is committed the file must not be cleaned up.
-            val id = withContext(NonCancellable) {
-                val id = database.withTransaction {
-                    database.dao().markHandled(
-                        HandledEntry(item.kind, item.id, item.size, item.dateModified),
-                    )
-                    database.dao().insert(
-                        VaultItem(
-                            kind = item.kind,
-                            displayName = item.displayName,
-                            mimeType = item.mimeType,
-                            sizeBytes = result.plainBytes,
-                            mediaStoreSize = item.size,
-                            dateModified = item.dateModified,
-                            dateTaken = item.effectiveDateTaken,
-                            relativePath = item.relativePath,
-                            mediaStoreId = item.id,
-                            fileName = name,
-                            iv = result.iv,
-                            createdAt = System.currentTimeMillis(),
-                        ),
-                    )
-                }
-                saved = true
-                id
-            }
-            Notifier.notifySaved(context, id, item.kind, item.displayName)
-            return Outcome.COPIED
-        } finally {
-            if (!saved) {
-                temporary.delete()
-                target.delete()
-            }
+    /** Settles anything an earlier crash left half done. Safe to call at any time. */
+    suspend fun reconcile(context: Context) = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        mutex.withLock {
+            if (VaultKeyGuard.check(app) == KeyState.READY) reconcileLocked(app, VaultRepository(app))
         }
     }
 
-    /**
-     * Half-written files from a process killed mid-copy. Only temporary files are removed:
-     * a finished encrypted file is never deleted here, even if the database lost its record.
-     */
-    private fun removeLeftovers(repository: VaultRepository) {
-        repository.directory.listFiles { file -> file.name.endsWith(".tmp") }?.forEach { it.delete() }
+    private suspend fun reconcileLocked(context: Context, repository: VaultRepository) {
+        Reconciler(VaultDatabase.get(context), repository.cipher, repository.directory).run()
     }
 }

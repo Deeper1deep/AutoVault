@@ -1,12 +1,13 @@
 package com.deeper.autovault
 
 import android.app.Application
+import android.util.Log
 import androidx.work.Configuration
 import com.deeper.autovault.capture.Notifier
 import com.deeper.autovault.capture.Scheduler
 import com.deeper.autovault.capture.WatchService
 import com.deeper.autovault.data.Settings
-import com.deeper.autovault.data.VaultKeyGuard
+import com.deeper.autovault.capture.CaptureEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,7 +26,9 @@ class AutoVaultApp : Application(), Configuration.Provider {
         Notifier.createChannel(this)
         WatchService.createChannel(this)
         scope.launch {
-            VaultKeyGuard.check(this@AutoVaultApp)
+            // Checks the key, then finishes or clears anything a crash left behind.
+            runCatching { CaptureEngine.reconcile(this@AutoVaultApp) }
+                .onFailure { Log.w("AutoVault", "Reconcile failed", it) }
             if (Settings(this@AutoVaultApp).isEnabled()) Scheduler.arm(this@AutoVaultApp)
         }
     }

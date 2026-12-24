@@ -11,6 +11,8 @@ import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+class TruncatedFileException : IOException("Encrypted file is truncated")
+
 /**
  * AES-256-GCM in independent chunks, so large videos never have to fit in memory.
  *
@@ -107,7 +109,7 @@ class ChunkedCipher(
         init {
             if (chunkCount == 0L || length - (chunkCount - 1) * sealedChunk < OVERHEAD) {
                 raf.close()
-                throw IOException("Encrypted file is truncated")
+                throw TruncatedFileException()
             }
         }
 
@@ -127,6 +129,12 @@ class ChunkedCipher(
             cached = cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
             cachedIndex = index
             return cached
+        }
+
+        /** The IV stored at the start of the file. */
+        fun firstIv(): ByteArray {
+            raf.seek(0)
+            return ByteArray(IV_BYTES).also { raf.readFully(it) }
         }
 
         /** Returns the number of bytes copied, or -1 at the end of the data. */

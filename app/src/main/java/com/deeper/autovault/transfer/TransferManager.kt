@@ -4,9 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
-import androidx.room.withTransaction
 import com.deeper.autovault.capture.CaptureEngine
-import com.deeper.autovault.capture.CopyVerifier
 import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.crypto.VaultKeyMissingException
 import com.deeper.autovault.data.HandledEntry
@@ -14,6 +12,7 @@ import com.deeper.autovault.data.VaultDatabase
 import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.data.VaultKeyGuard
 import com.deeper.autovault.data.VaultRepository
+import com.deeper.autovault.data.VaultWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +28,6 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
@@ -252,44 +250,26 @@ object TransferManager {
         bytes: BoundedInputStream,
         onChunk: () -> Unit,
     ): VaultItem {
-        val name = UUID.randomUUID().toString()
-        val temporary = File(repository.directory, "$name.tmp")
-        val target = File(repository.directory, name)
-        var saved = false
-        try {
-            val result = CopyVerifier.encryptAndVerify(repository.cipher, bytes, temporary, name, onChunk)
+        val record = VaultItem(
+            kind = entry.kind,
+            displayName = entry.displayName,
+            mimeType = entry.mimeType,
+            sizeBytes = entry.size,
+            mediaStoreSize = entry.mediaStoreSize,
+            dateModified = entry.dateModified,
+            dateTaken = entry.dateTaken,
+            relativePath = entry.relativePath,
+            mediaStoreId = entry.mediaStoreId,
+            fileName = UUID.randomUUID().toString(),
+            iv = ByteArray(0),
+            createdAt = entry.createdAt,
+        )
+        val handled = HandledEntry(entry.kind, entry.mediaStoreId, entry.mediaStoreSize, entry.dateModified)
+        val writer = VaultWriter(database, repository.cipher, repository.directory)
+        return writer.write(record, bytes, handled, onChunk) { result ->
             if (result.plainBytes != entry.size) throw IOException("Backup is incomplete")
-            if (!temporary.renameTo(target)) throw IOException("Could not finish the encrypted file")
-            val item = VaultItem(
-                kind = entry.kind,
-                displayName = entry.displayName,
-                mimeType = entry.mimeType,
-                sizeBytes = entry.size,
-                mediaStoreSize = entry.mediaStoreSize,
-                dateModified = entry.dateModified,
-                dateTaken = entry.dateTaken,
-                relativePath = entry.relativePath,
-                mediaStoreId = entry.mediaStoreId,
-                fileName = name,
-                iv = result.iv,
-                createdAt = entry.createdAt,
-            )
-            return withContext(NonCancellable) {
-                val id = database.withTransaction {
-                    database.dao().markHandled(
-                        HandledEntry(entry.kind, entry.mediaStoreId, entry.mediaStoreSize, entry.dateModified),
-                    )
-                    database.dao().insert(item)
-                }
-                saved = true
-                item.copy(id = id)
-            }
-        } finally {
-            if (!saved) {
-                temporary.delete()
-                target.delete()
-            }
-        }
+            true
+        } ?: throw IOException("Could not store the item")
     }
 
     private fun progress(kind: TransferKind, done: Long, total: Long, items: Int) {

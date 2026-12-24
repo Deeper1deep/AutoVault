@@ -29,9 +29,10 @@ class VaultRepository(context: Context) {
     fun open(item: VaultItem) = cipher.open(file(item), item.fileName, item.iv)
 
     suspend fun delete(item: VaultItem) = withContext(Dispatchers.IO) {
-        dao.delete(item.id)
+        // Marked first, so an interrupted delete is finished later instead of "recovered".
+        dao.markDeleting(item.id)
         file(item).delete()
-        Unit
+        dao.delete(item.id)
     }
 
     /** Writes the decrypted copy back into the gallery and returns the folder it went to. */
