@@ -6,6 +6,8 @@
 - Signing: fixed release key from repository secrets. The 1.0 debug build cannot be updated in place; uninstalling it deletes its vault, and 1.0 has no export.
 - Verified: see the latest CI run (unit tests, debug and release build, lint, permission allowlist, APK signature).
 - Not verified: behaviour of this version on any device.
+- Database: schema version 5, migrations from 1, exported to `app/schemas/`. A missing vault key is never replaced while copies exist. Rows are written as pending first and reconciled on start.
+- Vault files: format version per row (1 = builds before versions, 2 = current).
 - Constraints: content-URI jobs cannot be persisted (re-armed by BootReceiver); Keystore buffers GCM plaintext, hence the 1 MiB chunked format; `dataSync` services are time-limited from Android 15, hence `specialUse` on 14+. Changing the vault format or key alias would orphan existing copies.
 
 ## Device test checklist

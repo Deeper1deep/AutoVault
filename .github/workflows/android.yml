@@ -43,9 +43,6 @@ jobs:
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Exported database schemas
-        run: for f in app/schemas/*/*.json; do echo "=== $f"; cat "$f"; done
-
       - name: Build debug and signed release APKs
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
@@ -53,6 +50,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle --no-daemon assembleDebug assembleRelease
+
+      - name: Database schemas are committed and current
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            git status --porcelain app/schemas && git diff app/schemas
+            echo "::error::app/schemas differs from the entities; commit the generated files" && exit 1
+          fi
 
       - name: Delete the keystore
         if: always()
