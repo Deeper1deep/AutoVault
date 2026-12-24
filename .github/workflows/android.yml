@@ -43,6 +43,21 @@ jobs:
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: app/build/screenshots/
+          if-no-files-found: ignore
+
+      # Artifacts need a browser to read, so the pictures also go into the log.
+      - name: Screenshots as text
+        run: |
+          for file in app/build/screenshots/*.png; do
+            [ -e "$file" ] || continue
+            base64 -w 8000 "$file" | sed "s/^/SHOT $(basename "$file" .png) /"
+          done
+
       - name: Build debug and signed release APKs
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
