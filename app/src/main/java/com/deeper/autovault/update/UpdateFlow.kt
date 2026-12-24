@@ -64,6 +64,39 @@ data class UpdateState(
         if (busy) return copy(latest = newest, lastChecked = at)
         if (release == null) return UpdateState(UpdatePhase.UP_TO_DATE, latest = newest, lastChecked = at)
 
+        val same = release == available
+        val file = downloaded.takeIf { same }
+        val keep = same && phase in setOf(
+            UpdatePhase.INSTALL_BLOCKED, UpdatePhase.INSTALL_CANCELLED, UpdatePhase.INSTALL_FAILED,
+        )
+        val base = if (keep) this else to(if (file != null) UpdatePhase.DOWNLOADED else UpdatePhase.AVAILABLE)
+        return base.copy(available = release, latest = newest, lastChecked = at, downloaded = file)
+    }
+
+    /** [previous] is the phase before the check; a quiet automatic failure returns to it. */
+    fun checkFailed(previous: UpdatePhase, manual: Boolean) = when {
+        busy -> this
+        manual -> to(UpdatePhase.CHECK_FAILED)
+        phase == UpdatePhase.CHECKING -> to(previous)
+        else -> this
+    }
+
+    /** A release and file remembered from an earlier run. */
+    fun restored(release: Release, file: File?): UpdateState {
+        val fresh = phase == UpdatePhase.IDLE || phase == UpdatePhase.UP_TO_DATE
+        val next = when {
+            !fresh -> phase
+            file != null -> UpdatePhase.DOWNLOADED
+            else -> UpdatePhase.AVAILABLE
+        }
+        return copy(phase = next, available = release, downloaded = file)
+    }
+
+    fun downloading() = to(UpdatePhase.DOWNLOADING).copy(progress = 0f, downloaded = null)
+
+    fun downloadFinished(file: File) = to(UpdatePhase.DOWNLOADED).copy(downloaded = file)
+
+
     fun downloadFailed() = to(UpdatePhase.DOWNLOAD_FAILED)
 
     fun blocked() = to(UpdatePhase.INSTALL_BLOCKED)
@@ -94,4 +127,4 @@ data class UpdateState(
             status,
         )
     }
-    }
+}
