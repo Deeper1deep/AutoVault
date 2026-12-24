@@ -2,6 +2,7 @@ package com.deeper.autovault.capture
 
 import android.content.ContentUris
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import com.deeper.autovault.data.MediaCandidate
@@ -24,6 +25,7 @@ object MediaStoreSource {
         MediaStore.MediaColumns.DATE_MODIFIED,
         MediaStore.MediaColumns.DATE_TAKEN,
         MediaStore.MediaColumns.RELATIVE_PATH,
+        MediaStore.MediaColumns.IS_PENDING,
     )
 
     /** Items added since [floorSeconds], oldest first. Pending and trashed items are excluded by Android. */
@@ -35,6 +37,22 @@ object MediaStoreSource {
             "${MediaStore.MediaColumns.DATE_ADDED} >= ?",
             arrayOf(floorSeconds.toString()),
         )
+
+    /** The real length of the file right now, which MediaStore's size can lag behind. */
+    fun fileLength(context: Context, item: MediaCandidate): Long =
+        context.contentResolver.openFileDescriptor(uri(item.kind, item.id), "r")?.use { it.statSize } ?: -1
+
+    fun isReadableVideo(context: Context, id: Long): Boolean {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri(MediaKind.VIDEO, id))
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION) != null
+        } catch (e: RuntimeException) {
+            false
+        } finally {
+            retriever.release()
+        }
+    }
 
     fun reload(context: Context, kind: MediaKind, id: Long): MediaCandidate? =
         read(context, kind, uri(kind, id), null, null).firstOrNull()
@@ -61,6 +79,7 @@ object MediaStoreSource {
                     dateModified = cursor.getLong(5),
                     dateTaken = if (cursor.isNull(6)) null else cursor.getLong(6),
                     relativePath = cursor.getString(7).orEmpty(),
+                    pending = cursor.getInt(8) == 1,
                 )
             }
         }

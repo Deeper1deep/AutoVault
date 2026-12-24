@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.util.LruCache
+import com.deeper.autovault.crypto.ChunkedCipher
 import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.data.VaultRepository
@@ -35,7 +36,7 @@ class Previews(context: Context, private val repository: VaultRepository) {
 
     suspend fun thumbnail(item: VaultItem): Bitmap? = cached(item) ?: withContext(Dispatchers.IO) {
         limit.withPermit {
-            attempt { readDisk(item) ?: decode(item, THUMBNAIL_PIXELS)?.also { writeDisk(item, it) } }
+            (attempt { readDisk(item) } ?: attempt { decode(item, THUMBNAIL_PIXELS)?.also { writeDisk(item, it) } })
                 ?.also { memory.put(item.fileName, it) }
         }
     }
@@ -54,7 +55,7 @@ class Previews(context: Context, private val repository: VaultRepository) {
 
     private fun decodeImage(item: VaultItem, maxPixels: Int): Bitmap {
         val bytes = ByteArrayOutputStream(item.sizeBytes.toInt()).also {
-            repository.cipher.decrypt(repository.file(item), item.fileName, item.iv, it)
+            repository.cipher.decrypt(repository.file(item), item.fileName, item.iv, item.formatVersion, it)
         }.toByteArray()
         // ImageDecoder also applies the EXIF rotation.
         return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
@@ -90,7 +91,7 @@ class Previews(context: Context, private val repository: VaultRepository) {
         val file = File(directory, item.fileName)
         if (!file.exists()) return null
         val output = ByteArrayOutputStream()
-        repository.cipher.decrypt(file, thumbContext(item), null, output)
+        repository.cipher.decrypt(file, thumbContext(item), null, ChunkedCipher.FORMAT_CURRENT, output)
         val bytes = output.toByteArray()
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }

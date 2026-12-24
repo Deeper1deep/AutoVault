@@ -17,6 +17,8 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 if (Settings(app).isEnabled()) Scheduler.arm(app)
+                // Boot and update broadcasts are among the moments Android allows this.
+                WatchController.sync(app)
             } finally {
                 pending.finish()
             }

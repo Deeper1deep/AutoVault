@@ -38,6 +38,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +48,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,12 +68,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deeper.autovault.R
+import com.deeper.autovault.crypto.KeyState
 import com.deeper.autovault.capture.AccessLevel
 import com.deeper.autovault.capture.MediaAccess
 import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.PassError
 import com.deeper.autovault.data.SettingsState
 import com.deeper.autovault.data.VaultItem
+import com.deeper.autovault.update.UpdateProblem
+import com.deeper.autovault.update.UpdateState
+import com.deeper.autovault.update.Updater
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +87,7 @@ fun HomeScreen(
     items: List<VaultItem>,
     listState: LazyListState,
     snackbarHost: @Composable () -> Unit,
+    onSettings: () -> Unit,
     onOpen: (VaultItem) -> Unit,
 ) {
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
@@ -93,8 +104,25 @@ fun HomeScreen(
         viewModel.refreshPermissions()
     }
 
+    val keyState by viewModel.keyState.collectAsStateWithLifecycle()
+    val update by Updater.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(items.size) { viewModel.refreshStorage() }
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onSettings) {
+                        Icon(
+                            painterResource(R.drawable.ic_settings),
+                            contentDescription = stringResource(R.string.settings),
+                        )
+                    }
+                },
+            )
+        },
         snackbarHost = snackbarHost,
     ) { padding ->
         LazyColumn(
@@ -103,6 +131,22 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (keyState == KeyState.LOST) {
+                item(key = "vault-lost") {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.vault_lost_title), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.vault_lost_body))
+                        }
+                    }
+                }
+            }
+            if (update.available != null) {
+                item(key = "update") { UpdateBanner(update) }
+            }
             if (permissions.media != AccessLevel.FULL) {
                 item(key = "media-permission") {
                     MediaPermissionCard(permissions.media) { mediaLauncher.launch(MediaAccess.requestPermissions()) }
@@ -128,11 +172,14 @@ fun HomeScreen(
                     settings = settings,
                     hasAccess = permissions.media == AccessLevel.FULL || permissions.media == AccessLevel.ONE_TYPE,
                     running = running,
-                    count = items.size,
-                    totalBytes = items.sumOf { it.sizeBytes },
+                    batteryExempt = permissions.batteryExempt,
                     onToggle = viewModel::setEnabled,
                     onRun = viewModel::runNow,
+                    onBattery = { openBatterySettings(context) },
                 )
+            }
+            item(key = "storage") {
+                StorageCard(items.size, items.sumOf { it.sizeBytes }, permissions.freeBytes)
             }
             if (items.isEmpty()) {
                 item(key = "empty") { EmptyState() }
@@ -203,10 +250,10 @@ private fun StatusCard(
     settings: SettingsState,
     hasAccess: Boolean,
     running: Boolean,
-    count: Int,
-    totalBytes: Long,
+    batteryExempt: Boolean,
     onToggle: (Boolean) -> Unit,
     onRun: () -> Unit,
+    onBattery: () -> Unit,
 ) {
     val context = LocalContext.current
     val watching = settings.enabled && hasAccess
@@ -239,10 +286,32 @@ private fun StatusCard(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Stat(stringResource(R.string.copies), count.toString())
-                Stat(stringResource(R.string.total_size), Formatter.formatShortFileSize(context, totalBytes))
+            if (!settings.keepWatching) {
+                Text(
+                    stringResource(R.string.keep_watching_off),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
+            LastCopy(settings.lastCopyAt)
+            if (settings.failedCount > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.failed_copies, settings.failedCount),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onRun, enabled = hasAccess && !running) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            }
+            Text(
+                stringResource(if (batteryExempt) R.string.battery_exempt else R.string.battery_not_exempt),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.clickable(onClick = onBattery).padding(vertical = 4.dp),
+            )
             Row(
                 Modifier.fillMaxWidth().toggleable(value = settings.enabled, role = Role.Switch, onValueChange = onToggle),
                 verticalAlignment = Alignment.CenterVertically,
@@ -269,6 +338,81 @@ private fun StatusCard(
                 Text(
                     stringResource(R.string.last_run, formatDate(context, settings.lastRunAt)),
                     style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LastCopy(at: Long) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(at) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(15_000)
+        }
+    }
+    val text = when {
+        at <= 0 -> stringResource(R.string.last_copy_never)
+        now - at < DateUtils.MINUTE_IN_MILLIS ->
+            stringResource(R.string.last_copy, stringResource(R.string.just_now))
+        else -> stringResource(
+            R.string.last_copy,
+            DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString(),
+        )
+    }
+    Text(text, style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+private fun StorageCard(count: Int, totalBytes: Long, freeBytes: Long) {
+    val context = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.storage), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Stat(stringResource(R.string.copies), count.toString())
+                Stat(stringResource(R.string.total_size), Formatter.formatShortFileSize(context, totalBytes))
+                Stat(stringResource(R.string.free_space), Formatter.formatShortFileSize(context, freeBytes))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateBanner(update: UpdateState) {
+    val release = update.available ?: return
+    val context = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.update_available, release.version),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (release.notes.isNotEmpty()) {
+                Text(release.notes, style = MaterialTheme.typography.bodySmall, maxLines = 12, overflow = TextOverflow.Ellipsis)
+            }
+            val progress = update.progress
+            when {
+                progress != null -> LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                update.downloaded != null -> Button(onClick = { Updater.install(context) }) {
+                    Text(stringResource(R.string.install))
+                }
+                else -> Button(onClick = { Updater.download(context) }) { Text(stringResource(R.string.download)) }
+            }
+            if (update.problem == UpdateProblem.DOWNLOAD_FAILED) {
+                Text(
+                    stringResource(R.string.download_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }

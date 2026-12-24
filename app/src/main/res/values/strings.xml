@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AutoVault</string>
+    <string name="app_name" translatable="false">AutoVault</string>
 
     <string name="watching_on">Watching is on</string>
     <string name="watching_off">Watching is off</string>
@@ -48,4 +48,96 @@
     <string name="channel_description">Short silent confirmation for each saved copy</string>
     <string name="notify_photo">Photo saved to AutoVault</string>
     <string name="notify_video">Video saved to AutoVault</string>
+
+    <string name="settings">Settings</string>
+    <string name="pin_create_title">Create a 6-digit PIN</string>
+    <string name="pin_create_body">It locks your vault. There is no way to recover a forgotten PIN: clearing the app’s data also erases every copy.</string>
+    <string name="pin_confirm_title">Enter the PIN again</string>
+    <string name="pin_mismatch">The PINs did not match. Start again.</string>
+    <string name="pin_enter_title">Enter your PIN</string>
+    <string name="pin_current_title">Enter your current PIN</string>
+    <string name="pin_new_title">Choose a new 6-digit PIN</string>
+    <string name="pin_wrong">Wrong PIN. Attempts left: %1$d</string>
+    <string name="pin_cooldown">Too many attempts. Try again in %1$d s</string>
+    <string name="pin_checking">Checking…</string>
+    <string name="pin_changed">PIN changed</string>
+    <string name="pin_delete_digit">Delete last digit</string>
+    <string name="biometric_title">Unlock AutoVault</string>
+    <string name="use_pin">Use PIN</string>
+    <string name="use_fingerprint">Use fingerprint</string>
+
+    <string name="last_copy">Last copy %1$s</string>
+    <string name="last_copy_never">No copies made yet</string>
+    <string name="just_now">just now</string>
+    <string name="failed_copies">Failed copies: %1$d</string>
+    <string name="retry">Retry</string>
+    <string name="battery_exempt">Exempt from battery optimization</string>
+    <string name="battery_not_exempt">Not exempt from battery optimization: background copying may be delayed</string>
+    <string name="battery_setting">Battery optimization</string>
+    <string name="battery_setting_hint">In the system list, choose “All apps”, find AutoVault and turn optimization off.</string>
+
+    <string name="storage">Storage</string>
+    <string name="free_space">Free on phone</string>
+
+    <string name="folders">Folders to back up</string>
+    <string name="folders_everything">Everything</string>
+    <string name="folders_camera">Camera only</string>
+    <string name="folders_custom">Custom</string>
+    <string name="folders_hint">Copies already in the vault stay. Turning a folder on also copies what arrived in it since you set up AutoVault.</string>
+    <string name="folders_include_new">Include folders created later</string>
+    <string name="folders_search">Search folders</string>
+    <string name="folders_items">%1$s · %2$d items</string>
+    <string name="folders_none">No folders found. Allow access to photos and videos first.</string>
+
+    <string name="section_backup">Backup</string>
+    <string name="section_security">Security</string>
+    <string name="section_updates">Updates</string>
+    <string name="section_background">Background</string>
+    <string name="export_vault">Export vault</string>
+    <string name="export_hint">One password-protected .avbackup file that also opens on another phone</string>
+    <string name="import_vault">Import a backup</string>
+    <string name="import_hint">Add items from an .avbackup file</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="auto_update">Check for updates automatically</string>
+    <string name="auto_update_hint">At most once a day. This is the only use of the internet.</string>
+    <string name="check_now">Check for updates now</string>
+    <string name="checking">Checking…</string>
+    <string name="up_to_date">You have the latest version</string>
+    <string name="check_failed">Could not check. Are you online?</string>
+    <string name="version">Version %1$s</string>
+    <string name="update_available">Update %1$s is available</string>
+    <string name="download">Download</string>
+    <string name="install">Install</string>
+    <string name="download_failed">Download failed or did not match its checksum. Try again.</string>
+
+    <string name="password">Password</string>
+    <string name="password_again">Repeat password</string>
+    <string name="export_password_body">Choose a password of at least 8 characters. Without it the backup cannot be opened, and it cannot be recovered.</string>
+    <string name="import_password_body">Enter the password used when this backup was exported.</string>
+    <string name="also_gallery">Also restore them to the gallery</string>
+    <string name="start">Start</string>
+    <string name="exporting">Exporting…</string>
+    <string name="importing">Importing…</string>
+    <string name="keep_open">Keep AutoVault open until this finishes.</string>
+    <string name="export_done">Exported %1$d items</string>
+    <string name="import_done">Imported %1$d items, skipped %2$d already present</string>
+    <string name="gallery_failures">%1$d could not be written to the gallery</string>
+    <string name="export_failed">Export failed. Check free space at the destination.</string>
+    <string name="import_wrong_password">Wrong password, or the file is damaged.</string>
+    <string name="import_not_backup">This is not an AutoVault backup.</string>
+    <string name="import_space">Not enough free space on the phone.</string>
+    <string name="import_failed">Import stopped: the file is incomplete or could not be read.</string>
+    <string name="imported_before_stop">Items added before it stopped: %1$d</string>
+    <string name="ok">OK</string>
+
+    <string name="service_running">AutoVault is running</string>
+    <string name="service_channel">Background watching</string>
+    <string name="keep_watching">Keep watching in the background</string>
+    <string name="keep_watching_hint">Copies new items even when the app is closed, with a permanent quiet notification.</string>
+    <string name="keep_watching_off">Background watching is off: copies will only happen while the app is open. A 15-minute check still runs, but Android may delay it.</string>
+    <string name="keep_watching_off_title">Stop watching in the background?</string>
+    <string name="turn_off">Turn off</string>
+
+    <string name="vault_lost_title">This vault cannot be opened</string>
+    <string name="vault_lost_body">The encryption key that Android kept for this app is gone. The copies already here cannot be decrypted, by this app or any other. Nothing new is being copied, no new key has been made, and nothing has been deleted. If you exported an .avbackup file, delete these copies (or clear the app\'s data) and then import it.</string>
 </resources>

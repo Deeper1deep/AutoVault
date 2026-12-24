@@ -46,4 +46,96 @@
     <string name="channel_description">تأكيد صامت قصير لكل نسخة محفوظة</string>
     <string name="notify_photo">حُفظت صورة في AutoVault</string>
     <string name="notify_video">حُفظ فيديو في AutoVault</string>
+
+    <string name="settings">الإعدادات</string>
+    <string name="pin_create_title">أنشئ رمزًا من 6 أرقام</string>
+    <string name="pin_create_body">يقفل هذا الرمز خزنتك. لا يمكن استرجاع الرمز إذا نسيته، ومسح بيانات التطبيق يمحو كل النسخ.</string>
+    <string name="pin_confirm_title">أدخل الرمز مرة أخرى</string>
+    <string name="pin_mismatch">الرمزان غير متطابقين. ابدأ من جديد.</string>
+    <string name="pin_enter_title">أدخل الرمز</string>
+    <string name="pin_current_title">أدخل الرمز الحالي</string>
+    <string name="pin_new_title">اختر رمزًا جديدًا من 6 أرقام</string>
+    <string name="pin_wrong">رمز خاطئ. المحاولات المتبقية: %1$d</string>
+    <string name="pin_cooldown">محاولات كثيرة. حاول بعد %1$d ثانية</string>
+    <string name="pin_checking">جارٍ التحقق…</string>
+    <string name="pin_changed">تم تغيير الرمز</string>
+    <string name="pin_delete_digit">حذف آخر رقم</string>
+    <string name="biometric_title">فتح AutoVault</string>
+    <string name="use_pin">استخدم الرمز</string>
+    <string name="use_fingerprint">استخدم البصمة</string>
+
+    <string name="last_copy">آخر نسخة %1$s</string>
+    <string name="last_copy_never">لم تُنسخ أي ملفات بعد</string>
+    <string name="just_now">الآن</string>
+    <string name="failed_copies">نسخ فاشلة: %1$d</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="battery_exempt">مستثنى من تحسين البطارية</string>
+    <string name="battery_not_exempt">غير مستثنى من تحسين البطارية، وقد يتأخر النسخ في الخلفية</string>
+    <string name="battery_setting">تحسين البطارية</string>
+    <string name="battery_setting_hint">في قائمة النظام اختر «كل التطبيقات»، ثم AutoVault، وأوقف التحسين.</string>
+
+    <string name="storage">التخزين</string>
+    <string name="free_space">المتاح بالهاتف</string>
+
+    <string name="folders">المجلدات المنسوخة</string>
+    <string name="folders_everything">الكل</string>
+    <string name="folders_camera">الكاميرا فقط</string>
+    <string name="folders_custom">مخصص</string>
+    <string name="folders_hint">النسخ الموجودة تبقى. تفعيل مجلد ينسخ أيضًا ما وصل إليه منذ إعداد AutoVault.</string>
+    <string name="folders_include_new">تضمين المجلدات التي تُنشأ لاحقًا</string>
+    <string name="folders_search">ابحث في المجلدات</string>
+    <string name="folders_items">%1$s · العناصر: %2$d</string>
+    <string name="folders_none">لا توجد مجلدات. اسمح بالوصول إلى الصور والفيديوهات أولًا.</string>
+
+    <string name="section_backup">النسخ الاحتياطي</string>
+    <string name="section_security">الأمان</string>
+    <string name="section_updates">التحديثات</string>
+    <string name="section_background">العمل في الخلفية</string>
+    <string name="export_vault">تصدير الخزنة</string>
+    <string name="export_hint">ملف .avbackup واحد بكلمة مرور، ويُفتح على هاتف آخر</string>
+    <string name="import_vault">استيراد نسخة احتياطية</string>
+    <string name="import_hint">إضافة العناصر من ملف .avbackup</string>
+    <string name="change_pin">تغيير الرمز</string>
+    <string name="auto_update">البحث عن تحديثات تلقائيًا</string>
+    <string name="auto_update_hint">مرة يوميًا على الأكثر، وهذا هو الاستخدام الوحيد للإنترنت.</string>
+    <string name="check_now">البحث عن تحديث الآن</string>
+    <string name="checking">جارٍ البحث…</string>
+    <string name="up_to_date">لديك أحدث إصدار</string>
+    <string name="check_failed">تعذّر البحث. هل أنت متصل؟</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="update_available">التحديث %1$s متاح</string>
+    <string name="download">تنزيل</string>
+    <string name="install">تثبيت</string>
+    <string name="download_failed">فشل التنزيل أو لم تتطابق بصمة الملف. حاول مجددًا.</string>
+
+    <string name="password">كلمة المرور</string>
+    <string name="password_again">أعد كلمة المرور</string>
+    <string name="export_password_body">اختر كلمة مرور من 8 أحرف على الأقل. بدونها لا يمكن فتح النسخة ولا استرجاعها.</string>
+    <string name="import_password_body">أدخل كلمة المرور المستخدمة عند التصدير.</string>
+    <string name="also_gallery">استعادتها إلى المعرض أيضًا</string>
+    <string name="start">ابدأ</string>
+    <string name="exporting">جارٍ التصدير…</string>
+    <string name="importing">جارٍ الاستيراد…</string>
+    <string name="keep_open">أبقِ AutoVault مفتوحًا حتى ينتهي.</string>
+    <string name="export_done">تم تصدير %1$d عنصر</string>
+    <string name="import_done">تم استيراد %1$d عنصر، وتخطي %2$d موجود مسبقًا</string>
+    <string name="gallery_failures">تعذّرت كتابة %1$d إلى المعرض</string>
+    <string name="export_failed">فشل التصدير. تحقّق من المساحة في مكان الحفظ.</string>
+    <string name="import_wrong_password">كلمة مرور خاطئة أو الملف تالف.</string>
+    <string name="import_not_backup">هذا ليس ملف نسخة من AutoVault.</string>
+    <string name="import_space">لا توجد مساحة كافية على الهاتف.</string>
+    <string name="import_failed">توقف الاستيراد: الملف غير مكتمل أو تعذّرت قراءته.</string>
+    <string name="imported_before_stop">العناصر المضافة قبل التوقف: %1$d</string>
+    <string name="ok">حسنًا</string>
+
+    <string name="service_running">AutoVault يعمل</string>
+    <string name="service_channel">المراقبة في الخلفية</string>
+    <string name="keep_watching">استمرار المراقبة في الخلفية</string>
+    <string name="keep_watching_hint">ينسخ الجديد حتى والتطبيق مغلق، مع إشعار دائم هادئ.</string>
+    <string name="keep_watching_off">المراقبة في الخلفية متوقفة: لن يتم النسخ إلا والتطبيق مفتوح. يبقى فحص كل 15 دقيقة لكن أندرويد قد يؤخره.</string>
+    <string name="keep_watching_off_title">إيقاف المراقبة في الخلفية؟</string>
+    <string name="turn_off">إيقاف</string>
+
+    <string name="vault_lost_title">لا يمكن فتح هذه الخزنة</string>
+    <string name="vault_lost_body">مفتاح التشفير الذي يحفظه أندرويد لهذا التطبيق لم يعد موجودًا. النسخ الموجودة لا يمكن فك تشفيرها، لا بهذا التطبيق ولا بغيره. لن يُنسخ شيء جديد، ولم يُنشأ مفتاح جديد، ولم يُحذف شيء. إن كنت قد صدّرت ملف ‎.avbackup فاحذف هذه النسخ (أو امسح بيانات التطبيق) ثم استورده.</string>
 </resources>

@@ -10,6 +10,8 @@ class CaptureWorker(context: Context, parameters: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         if (Settings(applicationContext).isEnabled()) {
             Scheduler.ensureTrigger(applicationContext)
+            // Brings the watcher back if the system stopped it (allowed when exempt).
+            WatchController.sync(applicationContext)
             CaptureEngine.runPass(applicationContext)
         }
         return Result.success()
