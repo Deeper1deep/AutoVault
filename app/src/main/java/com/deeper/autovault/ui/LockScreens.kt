@@ -1,6 +1,25 @@
 package com.deeper.autovault.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.CancellationException
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
@@ -18,7 +37,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,9 +105,13 @@ fun LockScreen(pins: PinStore, onUnlock: () -> Unit) {
         if (hasFingerprint) lifecycle.withResumed { askFingerprint() }
     }
 
-    PinVerifier(pins, stringResource(R.string.pin_enter_title), onCorrect = onUnlock) {
+    PinVerifier(pins, stringResource(R.string.unlock_title), onCorrect = onUnlock) {
         if (hasFingerprint) {
-            TextButton(onClick = askFingerprint) { Text(stringResource(R.string.use_fingerprint)) }
+            SecondaryButton(
+                stringResource(R.string.use_fingerprint),
+                onClick = { askFingerprint() },
+                icon = R.drawable.ic_fingerprint,
+            )
         }
     }
 }
@@ -107,6 +129,8 @@ private fun PinVerifier(
     var checking by remember { mutableStateOf(false) }
     var attemptsLeft by remember { mutableStateOf<Int?>(null) }
     var cooldown by remember { mutableLongStateOf(0L) }
+    var failed by remember { mutableStateOf(false) }
+    var errors by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) { cooldown = pins.cooldownLeft() }
     LaunchedEffect(cooldown > 0) {
@@ -119,28 +143,47 @@ private fun PinVerifier(
     val status = when {
         cooldown > 0 -> stringResource(R.string.pin_cooldown, ((cooldown + 999) / 1000).toInt())
         checking -> stringResource(R.string.pin_checking)
+        failed -> stringResource(R.string.pin_unexpected)
         attemptsLeft != null -> stringResource(R.string.pin_wrong, attemptsLeft!!)
         else -> ""
     }
     PinPad(
         title = title,
         status = status,
-        statusIsError = !checking,
+        tone = when {
+            cooldown > 0 -> Tone.WARNING
+            checking -> Tone.NEUTRAL
+            else -> Tone.ERROR
+        },
+        checking = checking,
+        errors = errors,
         length = entered.length,
         enabled = !checking && cooldown == 0L,
         onDigit = { digit ->
             if (entered.length < PinHasher.PIN_LENGTH) entered += digit
             if (entered.length == PinHasher.PIN_LENGTH && !checking) {
                 checking = true
+                failed = false
                 val pin = entered
                 scope.launch {
-                    when (val result = pins.verify(pin)) {
-                        PinCheck.Correct -> onCorrect()
-                        is PinCheck.Wrong -> attemptsLeft = result.attemptsLeft
-                        is PinCheck.CoolingDown -> {
-                            attemptsLeft = null
-                            cooldown = result.millisLeft
+                    try {
+                        when (val result = pins.verify(pin)) {
+                            PinCheck.Correct -> onCorrect()
+                            is PinCheck.Wrong -> {
+                                attemptsLeft = result.attemptsLeft
+                                errors++
+                            }
+                            is PinCheck.CoolingDown -> {
+                                attemptsLeft = null
+                                cooldown = result.millisLeft
+                                errors++
+                            }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed = true
+                        errors++
                     }
                     entered = ""
                     checking = false
@@ -160,12 +203,15 @@ private fun NewPin(pins: PinStore, title: String, body: String?, onDone: () -> U
     var entered by remember { mutableStateOf("") }
     var mismatch by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var errors by remember { mutableIntStateOf(0) }
 
     PinPad(
         title = if (first == null) title else stringResource(R.string.pin_confirm_title),
         body = body,
         status = if (mismatch) stringResource(R.string.pin_mismatch) else "",
-        statusIsError = true,
+        tone = Tone.ERROR,
+        checking = saving,
+        errors = errors,
         length = entered.length,
         enabled = !saving,
         onDigit = { digit ->
@@ -180,6 +226,7 @@ private fun NewPin(pins: PinStore, title: String, body: String?, onDone: () -> U
                     previous != pin -> {
                         first = null
                         mismatch = true
+                        errors++
                     }
                     else -> {
                         saving = true
@@ -223,89 +270,128 @@ fun ChangePinScreen(pins: PinStore, onBack: () -> Unit, onDone: () -> Unit) {
     }
 }
 
+/** The keypad and its indicators, with no state of its own beyond the error shake. */
 @Composable
-private fun PinPad(
+internal fun PinPad(
     title: String,
     status: String,
-    statusIsError: Boolean,
+    tone: Tone,
     length: Int,
     enabled: Boolean,
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
+    checking: Boolean = false,
+    /** Goes up with every rejected entry; each step shakes the indicators once. */
+    errors: Int = 0,
     body: String? = null,
     footer: @Composable () -> Unit = {},
 ) {
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_vault),
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        if (body != null) {
-            Spacer(Modifier.height(8.dp))
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(errors) {
+        if (errors == 0) return@LaunchedEffect
+        for (offset in listOf(10f, -8f, 6f, -3f, 0f)) shake.animateTo(offset, tween(45))
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        // Short screens and landscape get smaller keys before they have to scroll.
+        val key = if (maxHeight < 660.dp) 60.dp else 72.dp
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            IconBadge(R.drawable.ic_lock, Tone.INFO, Modifier.size(56.dp))
+            Spacer(Modifier.height(Spacing.md))
             Text(
-                body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                title,
+                style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
-        }
-        Spacer(Modifier.height(20.dp))
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(PinHasher.PIN_LENGTH) { index ->
-                    val dot = Modifier.size(14.dp).clip(CircleShape)
-                    Box(
-                        if (index < length) {
-                            dot.background(MaterialTheme.colorScheme.primary)
-                        } else {
-                            dot.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                        },
-                    )
+            if (body != null) {
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 360.dp),
+                )
+            }
+            Spacer(Modifier.height(Spacing.xl))
+            val progress = stringResource(R.string.pin_progress, length, PinHasher.PIN_LENGTH)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    Modifier.offset { IntOffset(shake.value.dp.roundToPx(), 0) }
+                        .clearAndSetSemantics { contentDescription = progress },
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    repeat(PinHasher.PIN_LENGTH) { index ->
+                        val dot = Modifier.size(14.dp).clip(CircleShape)
+                        Box(
+                            if (index < length) {
+                                dot.background(MaterialTheme.colorScheme.primary)
+                            } else {
+                                dot.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            },
+                        )
+                    }
                 }
             }
-        }
-        Text(
-            status,
-            modifier = Modifier.padding(vertical = 12.dp),
-            color = if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-        val deleteLabel = stringResource(R.string.pin_delete_digit)
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            // A fixed minimum keeps the keypad still when a message appears.
+            Box(
+                Modifier.heightIn(min = 56.dp).padding(vertical = Spacing.xs)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                contentAlignment = Alignment.Center,
             ) {
-                listOf("123", "456", "789", " 0<").forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        row.forEach { key ->
-                            when (key) {
-                                ' ' -> Spacer(Modifier.size(72.dp))
-                                '<' -> TextButton(
-                                    onClick = onDelete,
-                                    enabled = enabled,
-                                    modifier = Modifier.size(72.dp).semantics { contentDescription = deleteLabel },
-                                ) { Text("⌫", style = MaterialTheme.typography.titleLarge) }
-                                else -> FilledTonalButton(
-                                    onClick = { onDigit(key) },
-                                    enabled = enabled,
-                                    modifier = Modifier.size(72.dp),
-                                ) { Text(key.toString(), style = MaterialTheme.typography.titleLarge) }
+                if (checking) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else if (status.isNotEmpty()) {
+                    StatusLine(status, tone)
+                }
+            }
+            Keypad(key, enabled, onDigit, onDelete)
+            Spacer(Modifier.height(Spacing.md))
+            footer()
+        }
+    }
+}
+
+@Composable
+private fun Keypad(size: Dp, enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit) {
+    val deleteLabel = stringResource(R.string.pin_delete_digit)
+    // Phone keypads read left to right in every language.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            listOf("123", "456", "789", " 0<").forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    row.forEach { key ->
+                        when (key) {
+                            ' ' -> Spacer(Modifier.size(size))
+                            '<' -> IconButton(
+                                onClick = onDelete,
+                                enabled = enabled,
+                                modifier = Modifier.size(size),
+                            ) { Icon(painterResource(R.drawable.ic_backspace), contentDescription = deleteLabel) }
+                            else -> Surface(
+                                onClick = { onDigit(key) },
+                                enabled = enabled,
+                                shape = Radius.extraLarge,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, AutoVaultTheme.colors.border),
+                                modifier = Modifier.size(size),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(key.toString(), style = MaterialTheme.typography.headlineMedium)
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        footer()
     }
 }

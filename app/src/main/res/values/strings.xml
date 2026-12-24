@@ -140,4 +140,8 @@
 
     <string name="vault_lost_title">This vault cannot be opened</string>
     <string name="vault_lost_body">The encryption key that Android kept for this app is gone. The copies already here cannot be decrypted, by this app or any other. Nothing new is being copied, no new key has been made, and nothing has been deleted. If you exported an .avbackup file, delete these copies (or clear the app\'s data) and then import it.</string>
+
+    <string name="unlock_title">Unlock your vault</string>
+    <string name="pin_progress">%1$d of %2$d digits entered</string>
+    <string name="pin_unexpected">Something went wrong while checking. Try again.</string>
 </resources>

@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.deeper.autovault.R
 
@@ -106,7 +107,9 @@ fun AutoVaultCard(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     onClick: (() -> Unit)? = null,
-    spacing: androidx.compose.ui.unit.Dp = Spacing.sm,
+    spacing: Dp = Spacing.sm,
+    /** Zero for a group of full-width rows, which bring their own. */
+    padding: Dp = Spacing.md,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -116,7 +119,7 @@ fun AutoVaultCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            (if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(Spacing.md),
+            (if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(padding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
