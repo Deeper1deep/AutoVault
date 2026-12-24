@@ -1,12 +1,8 @@
 <resources>
-    <string name="watching_on">المراقبة تعمل</string>
-    <string name="watching_off">المراقبة متوقفة</string>
     <string name="watching_on_detail">تُنسخ الصور والفيديوهات الجديدة تلقائيًا.</string>
     <string name="watching_paused_detail">متوقفة مؤقتًا. ما يُلتقط الآن يُنسخ عند الاستئناف.</string>
     <string name="watching_no_access_detail">اسمح بالوصول إلى الصور والفيديوهات للبدء.</string>
     <string name="auto_copy">النسخ التلقائي</string>
-    <string name="copies">النسخ</string>
-    <string name="total_size">الحجم الكلي</string>
     <string name="run_now">تشغيل النسخ الآن</string>
     <string name="running">جارٍ النسخ…</string>
     <string name="last_run">آخر فحص: %1$s</string>
@@ -74,8 +70,6 @@
     <string name="battery_setting">تحسين البطارية</string>
     <string name="battery_setting_hint">في قائمة النظام اختر «كل التطبيقات»، ثم AutoVault، وأوقف التحسين.</string>
 
-    <string name="storage">التخزين</string>
-    <string name="free_space">المتاح بالهاتف</string>
 
     <string name="folders">المجلدات المنسوخة</string>
     <string name="folders_everything">الكل</string>
@@ -142,4 +136,16 @@
     <string name="unlock_title">افتح خزنتك</string>
     <string name="pin_progress">أُدخل %1$d من %2$d أرقام</string>
     <string name="pin_unexpected">حدث خطأ أثناء التحقق. حاول مجددًا.</string>
+
+    <string name="vault_summary">في خزنتك</string>
+    <string name="photos_count">الصور: %1$d</string>
+    <string name="videos_count">الفيديوهات: %1$d</string>
+    <string name="free_on_phone">المتاح على الهاتف: %1$s</string>
+    <string name="status_on">مفعّل</string>
+    <string name="status_paused">متوقف مؤقتًا</string>
+    <string name="status_blocked">بانتظار الإذن</string>
+    <string name="latest_in_vault">أحدث ما في خزنتك</string>
+    <string name="view_all">عرض الكل</string>
+    <string name="gallery">المعرض</string>
+    <string name="photo">صورة</string>
 </resources>
