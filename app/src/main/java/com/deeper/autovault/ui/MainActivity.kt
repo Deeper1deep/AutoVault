@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -146,6 +147,8 @@ private fun Vault(viewModel: MainViewModel, onExport: () -> Unit, onImport: () -
     }
 
     val galleryState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val galleryGrid by viewModel.galleryGrid.collectAsStateWithLifecycle()
     val selected = items?.firstOrNull { it.id == selectedId }
     val host: @Composable () -> Unit = { SnackbarHost(snackbar) }
     val home = { viewModel.screen.value = Screen.HOME }
@@ -181,8 +184,9 @@ private fun Vault(viewModel: MainViewModel, onExport: () -> Unit, onImport: () -
                 Screen.GALLERY -> {
                     BackHandler(onBack = home)
                     GalleryScreen(
-                        items.orEmpty(), galleryState, host,
+                        items, galleryGrid, gridState, galleryState, host,
                         thumbnail = { item, modifier -> Thumbnail(item, viewModel.previews, modifier) },
+                        onToggle = { viewModel.galleryGrid.value = !galleryGrid },
                         onBack = home,
                         onOpen = { viewModel.selectedId.value = it.id },
                     )

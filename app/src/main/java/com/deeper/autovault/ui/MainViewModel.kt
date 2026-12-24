@@ -69,6 +69,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Navigation lives here so it survives the lock screen.
     var screen = MutableStateFlow(Screen.HOME)
     val selectedId = MutableStateFlow<Long?>(null)
+    /** Whether the gallery shows a grid rather than a list. */
+    val galleryGrid = MutableStateFlow(true)
 
     /** Documents picked for a transfer, waiting for the password. */
     val pendingExport = MutableStateFlow<Uri?>(null)

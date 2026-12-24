@@ -45,6 +45,9 @@ class Previews(context: Context, private val repository: VaultRepository) {
         attempt { decode(item, PREVIEW_PIXELS) }
     }
 
+    /** False if the encrypted file of this copy is no longer there. */
+    fun isAvailable(item: VaultItem): Boolean = repository.file(item).exists()
+
     fun remove(item: VaultItem) {
         memory.remove(item.fileName)
         File(directory, item.fileName).delete()

@@ -150,4 +150,10 @@
     <string name="view_all">View all</string>
     <string name="gallery">Gallery</string>
     <string name="photo">Photo</string>
+
+    <string name="show_grid">Show as grid</string>
+    <string name="show_list">Show as list</string>
+    <string name="preview_unavailable">Preview unavailable</string>
+    <string name="file_missing">The encrypted file of this copy is missing from the vault, so it cannot be shown or restored.</string>
+    <string name="video_no_playback">This is the first frame. AutoVault does not play videos; restore it to watch it in your gallery.</string>
 </resources>

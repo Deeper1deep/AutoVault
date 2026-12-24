@@ -148,4 +148,10 @@
     <string name="view_all">عرض الكل</string>
     <string name="gallery">المعرض</string>
     <string name="photo">صورة</string>
+
+    <string name="show_grid">عرض كشبكة</string>
+    <string name="show_list">عرض كقائمة</string>
+    <string name="preview_unavailable">المعاينة غير متاحة</string>
+    <string name="file_missing">الملف المشفّر لهذه النسخة غير موجود في الخزنة، لذلك لا يمكن عرضها ولا استعادتها.</string>
+    <string name="video_no_playback">هذه أول لقطة من الفيديو. AutoVault لا يشغّل الفيديو، فاستعده لمشاهدته في المعرض.</string>
 </resources>
