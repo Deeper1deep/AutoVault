@@ -1,0 +1,81 @@
+package com.deeper.autovault.ui
+
+/**
+ * The colour tokens of both themes as ARGB numbers, kept free of Android types so their
+ * contrast can be unit tested. A few text colours are a shade stronger than the design
+ * sheet, where the sheet's value would be hard to read at small sizes.
+ */
+data class Palette(
+    val background: Long,
+    val surface: Long,
+    val surfaceElevated: Long,
+    val surfaceSubtle: Long,
+    val primary: Long,
+    val onPrimary: Long,
+    val primaryContainer: Long,
+    val onPrimaryContainer: Long,
+    val secondary: Long,
+    val onSecondary: Long,
+    val accent: Long,
+    val textPrimary: Long,
+    val textSecondary: Long,
+    val textMuted: Long,
+    val border: Long,
+    val success: Long,
+    val successContainer: Long,
+    val warning: Long,
+    val warningContainer: Long,
+    val error: Long,
+    val onError: Long,
+    val errorContainer: Long,
+)
+
+val DarkPalette = Palette(
+    background = 0xFF0B1018,
+    surface = 0xFF121A25,
+    surfaceElevated = 0xFF192433,
+    surfaceSubtle = 0xFF202D3D,
+    primary = 0xFF4D8DFF,
+    onPrimary = 0xFF06142B,
+    primaryContainer = 0xFF1B3458,
+    onPrimaryContainer = 0xFFDCE9FF,
+    secondary = 0xFF42C7D9,
+    onSecondary = 0xFF04252B,
+    accent = 0xFF73D9E8,
+    textPrimary = 0xFFF2F5FA,
+    textSecondary = 0xFFA6B3C4,
+    textMuted = 0xFF8796AC,
+    border = 0xFF293647,
+    success = 0xFF4DD191,
+    successContainer = 0xFF153D30,
+    warning = 0xFFE7AC4B,
+    warningContainer = 0xFF45351C,
+    error = 0xFFFF8A8E,
+    onError = 0xFF2A0709,
+    errorContainer = 0xFF47242A,
+)
+
+val LightPalette = Palette(
+    background = 0xFFF5F7FB,
+    surface = 0xFFFFFFFF,
+    surfaceElevated = 0xFFFFFFFF,
+    surfaceSubtle = 0xFFEDF2F8,
+    primary = 0xFF2868D7,
+    onPrimary = 0xFFFFFFFF,
+    primaryContainer = 0xFFDCE9FF,
+    onPrimaryContainer = 0xFF143E86,
+    secondary = 0xFF13798C,
+    onSecondary = 0xFFFFFFFF,
+    accent = 0xFF137080,
+    textPrimary = 0xFF172233,
+    textSecondary = 0xFF526176,
+    textMuted = 0xFF5F6D82,
+    border = 0xFFDFE6EF,
+    success = 0xFF11663D,
+    successContainer = 0xFFDDF4E8,
+    warning = 0xFF875309,
+    warningContainer = 0xFFFFF0D5,
+    error = 0xFFB02F39,
+    onError = 0xFFFFFFFF,
+    errorContainer = 0xFFFCE4E5,
+)
