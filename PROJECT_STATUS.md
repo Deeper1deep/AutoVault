@@ -2,7 +2,7 @@
 
 - Deliverable: signed release APK as the CI artifact `AutoVault-release-apk`, plus a **draft** GitHub release from main. Nothing is published without the owner's explicit approval.
 - Stack: Kotlin 2.1.21, AGP 8.11.1, Gradle 8.13, SDK 36 (min 29), Compose, Room, WorkManager, DataStore.
-- Version: 1.1.0 (versionCode 2). applicationId `com.deeper.autovault`.
+- Version: 1.2.0 (versionCode 3), not published yet; 1.1.0 is the published release. applicationId `com.deeper.autovault`.
 - Signing: fixed release key from repository secrets. The 1.0 debug build cannot be updated in place; uninstalling it deletes its vault, and 1.0 has no export.
 - Verified: see the latest CI run (unit tests, debug and release build, lint, permission allowlist, APK signature).
 - Not verified: behaviour of this version on any device.

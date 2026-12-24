@@ -28,12 +28,12 @@ class SettingsShotTest {
     @Test
     @Config(qualifiers = "ar-ldrtl-w360dp-h1150dp-xhdpi")
     fun settings() = rule.shot("settings-ar", dark = false) {
-        SettingsContent(SettingsState(), false, UpdateState(), "1.1.0", SettingsActions())
+        SettingsContent(SettingsState(), false, UpdateState(), "1.2.0", SettingsActions())
     }
 
     @Test
     fun settingsDark() = rule.shot("settings-dark", dark = true) {
-        SettingsContent(SettingsState(keepWatching = false), true, UpdateState(), "1.1.0", SettingsActions())
+        SettingsContent(SettingsState(keepWatching = false), true, UpdateState(), "1.2.0", SettingsActions())
     }
 
     @Test
