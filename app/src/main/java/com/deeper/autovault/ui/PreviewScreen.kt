@@ -2,30 +2,23 @@ package com.deeper.autovault.ui
 
 import android.graphics.Bitmap
 import android.text.format.Formatter
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -33,22 +26,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deeper.autovault.R
 import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.VaultItem
 
-private data class Loaded(val bitmap: Bitmap?)
+/** What the viewer has of the picture so far. */
+internal sealed interface Picture {
+    data object Loading : Picture
+    data object Missing : Picture
+    data object Failed : Picture
+    data class Ready(val bitmap: Bitmap) : Picture
+}
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreviewScreen(
     viewModel: MainViewModel,
@@ -56,95 +54,141 @@ fun PreviewScreen(
     snackbarHost: @Composable () -> Unit,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val restoring by viewModel.restoring.collectAsStateWithLifecycle()
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val loaded by produceState<Loaded?>(null, item.fileName) { value = Loaded(viewModel.previews.full(item)) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(item.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
+    val picture by produceState<Picture>(Picture.Loading, item.fileName) {
+        value = if (!viewModel.previews.isAvailable(item)) {
+            Picture.Missing
+        } else {
+            viewModel.previews.full(item)?.let { Picture.Ready(it) } ?: Picture.Failed
+        }
+    }
+    LightSystemBarIcons()
+    PreviewContent(
+        item = item,
+        picture = picture,
+        restoring = item.id in restoring,
         snackbarHost = snackbarHost,
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(
-                Modifier.weight(1f).fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                val state = loaded
-                when {
-                    state == null -> CircularProgressIndicator()
-                    state.bitmap == null -> Text(
-                        stringResource(R.string.preview_failed),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(24.dp),
-                    )
-                    else -> Image(
-                        state.bitmap.asImageBitmap(),
-                        contentDescription = item.displayName,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val kind = if (item.kind == MediaKind.VIDEO) stringResource(R.string.video) + " · " else ""
-                Text(
-                    kind + Formatter.formatShortFileSize(context, item.sizeBytes) + " · " +
-                        formatDate(context, item.dateTaken),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { viewModel.restore(item) },
-                    enabled = item.id !in restoring,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (item.id in restoring) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(painterResource(R.drawable.ic_restore), contentDescription = null)
+        onBack = onBack,
+        onRestore = { viewModel.restore(item) },
+        onDelete = {
+            onBack()
+            viewModel.delete(item)
+        },
+    )
+}
+
+/** The viewer is dark in both themes, so the system bar icons must be light while it shows. */
+@Composable
+private fun LightSystemBarIcons() {
+    val window = LocalActivity.current?.window ?: return
+    val view = LocalView.current
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        val status = bars.isAppearanceLightStatusBars
+        val navigation = bars.isAppearanceLightNavigationBars
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars.isAppearanceLightStatusBars = status
+            bars.isAppearanceLightNavigationBars = navigation
+        }
+    }
+}
+
+@Composable
+internal fun PreviewContent(
+    item: VaultItem,
+    picture: Picture,
+    restoring: Boolean,
+    onBack: () -> Unit,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+    snackbarHost: @Composable () -> Unit = {},
+) {
+    val context = LocalContext.current
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val video = item.kind == MediaKind.VIDEO
+
+    AutoVaultTheme(dark = true) {
+        Scaffold(
+            topBar = { AutoVaultTopBar(item.displayName, onBack) },
+            snackbarHost = snackbarHost,
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    when (picture) {
+                        Picture.Loading -> CircularProgressIndicator()
+                        Picture.Missing -> Unavailable(stringResource(R.string.file_missing))
+                        Picture.Failed -> Unavailable(stringResource(R.string.preview_failed))
+                        is Picture.Ready -> Image(
+                            picture.bitmap.asImageBitmap(),
+                            contentDescription = item.displayName,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.restore))
                 }
-                OutlinedButton(
-                    onClick = { confirmDelete = true },
-                    enabled = item.id !in restoring,
-                    modifier = Modifier.fillMaxWidth(),
+                Column(
+                    Modifier.contentWidth().padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.delete_copy))
+                    Text(
+                        stringResource(if (video) R.string.video else R.string.photo) + " · " +
+                            Formatter.formatShortFileSize(context, item.sizeBytes) + " · " +
+                            formatDate(context, item.dateTaken),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (video) StatusLine(stringResource(R.string.video_no_playback), Tone.INFO)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        PrimaryButton(
+                            stringResource(R.string.restore),
+                            onRestore,
+                            Modifier.weight(1f),
+                            enabled = !restoring && picture != Picture.Missing,
+                            icon = R.drawable.ic_restore,
+                            busy = restoring,
+                        )
+                        SecondaryButton(
+                            stringResource(R.string.delete_copy),
+                            { confirmDelete = true },
+                            Modifier.weight(1f),
+                            enabled = !restoring,
+                            icon = R.drawable.ic_delete,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
-    }
 
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onBack()
-                    viewModel.delete(item)
-                }) { Text(stringResource(R.string.delete_confirm), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(stringResource(R.string.delete_title)) },
+                text = { Text(stringResource(R.string.delete_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    }) { Text(stringResource(R.string.delete_confirm), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Unavailable(text: String) {
+    Column(
+        Modifier.padding(Spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        IconBadge(R.drawable.ic_warning, Tone.WARNING)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = Color.White, textAlign = TextAlign.Center)
     }
 }

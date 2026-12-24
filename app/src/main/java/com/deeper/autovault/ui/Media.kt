@@ -41,17 +41,36 @@ import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.VaultItem
 import com.deeper.autovault.media.Previews
 
+private data class Thumb(val bitmap: Bitmap?, val failed: Boolean)
+
+/** For a copy that cannot be shown: its file is gone or does not decode. */
+@Composable
+fun UnavailableThumbnail(modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Icon(
+            painterResource(R.drawable.ic_warning),
+            contentDescription = stringResource(R.string.preview_unavailable),
+            tint = AutoVaultTheme.colors.warning,
+        )
+    }
+}
+
 /** The decrypted thumbnail of [item], or a placeholder for its kind if there is none. */
 @Composable
 fun Thumbnail(item: VaultItem, previews: Previews, modifier: Modifier = Modifier) {
-    val bitmap by produceState<Bitmap?>(previews.cached(item), item.fileName) {
-        value = previews.thumbnail(item)
+    val loaded by produceState(Thumb(previews.cached(item), false), item.fileName) {
+        value = if (!previews.isAvailable(item)) {
+            Thumb(null, true)
+        } else {
+            previews.thumbnail(item).let { Thumb(it, it == null) }
+        }
     }
-    val image = bitmap
-    if (image != null) {
-        Image(image.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
-    } else {
-        ThumbnailPlaceholder(item.kind, modifier)
+    val image = loaded.bitmap
+    when {
+        image != null ->
+            Image(image.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+        loaded.failed -> UnavailableThumbnail(modifier)
+        else -> ThumbnailPlaceholder(item.kind, modifier)
     }
 }
 
