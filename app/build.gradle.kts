@@ -13,8 +13,8 @@ android {
         applicationId = "com.deeper.autovault"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
     }
 
     // Signing values come only from the environment; CI decodes the keystore from a secret.
