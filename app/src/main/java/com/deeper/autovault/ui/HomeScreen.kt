@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
+
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +62,9 @@ import com.deeper.autovault.data.MediaKind
 import com.deeper.autovault.data.PassError
 import com.deeper.autovault.data.SettingsState
 import com.deeper.autovault.data.VaultItem
-import com.deeper.autovault.update.UpdateProblem
+import com.deeper.autovault.update.UpdateAction
+
+import com.deeper.autovault.update.UpdatePhase
 import com.deeper.autovault.update.UpdateState
 import com.deeper.autovault.update.Updater
 import kotlinx.coroutines.delay
@@ -93,6 +96,7 @@ internal class HomeActions(
     val runNow: () -> Unit = {},
     val battery: () -> Unit = {},
     val download: () -> Unit = {},
+
     val install: () -> Unit = {},
 )
 
@@ -125,6 +129,7 @@ fun HomeScreen(
         ActivityResultContracts.RequestPermission(),
     ) {
         viewModel.dismissNotificationCard()
+
         viewModel.refreshPermissions()
     }
 
@@ -157,6 +162,7 @@ fun HomeScreen(
             runNow = viewModel::runNow,
             battery = { openBatterySettings(context) },
             download = { Updater.download(context) },
+
             install = { Updater.install(context) },
         ),
         listState = listState,
@@ -189,6 +195,7 @@ internal fun HomeContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.keyLost) {
+
                 item(key = "vault-lost") {
                     Notice(
                         Tone.ERROR,
@@ -221,6 +228,7 @@ private fun MediaPermission(level: AccessLevel, actions: HomeActions) {
     Notice(
         Tone.WARNING,
         stringResource(if (partial) R.string.perm_partial_title else R.string.perm_media_title),
+
         Modifier.contentWidth(),
         body = stringResource(
             when (level) {
@@ -253,6 +261,7 @@ private fun NotificationPermission(actions: HomeActions) {
         icon = R.drawable.ic_info,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+
             PrimaryButton(stringResource(R.string.perm_notify_button), actions.allowNotifications)
             TextButton(onClick = actions.dismissNotifications) { Text(stringResource(R.string.not_now)) }
         }
@@ -285,6 +294,7 @@ private fun VaultSummaryCard(items: List<VaultItem>?, freeBytes: Long) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
                 Count(R.drawable.ic_photo, R.string.photos_count, items.count { it.kind == MediaKind.IMAGE })
                 Count(R.drawable.ic_video, R.string.videos_count, items.count { it.kind == MediaKind.VIDEO })
+
             }
         }
         HorizontalDivider(color = AutoVaultTheme.colors.border)
@@ -317,6 +327,7 @@ private fun WatcherStatusCard(state: HomeState, actions: HomeActions) {
     val context = LocalContext.current
     val settings = state.settings
     val hasAccess = state.media == AccessLevel.FULL || state.media == AccessLevel.ONE_TYPE
+
     AutoVaultCard(Modifier.contentWidth()) {
         Row(
             Modifier.fillMaxWidth()
@@ -349,6 +360,7 @@ private fun WatcherStatusCard(state: HomeState, actions: HomeActions) {
         Text(
             stringResource(
                 when {
+
                     !hasAccess -> R.string.watching_no_access_detail
                     !settings.enabled -> R.string.watching_paused_detail
                     else -> R.string.watching_on_detail
@@ -381,6 +393,7 @@ private fun WatcherStatusCard(state: HomeState, actions: HomeActions) {
         SecondaryButton(
             stringResource(if (state.running) R.string.running else R.string.run_now),
             actions.runNow,
+
             Modifier.fillMaxWidth(),
             enabled = hasAccess && !state.running,
             icon = R.drawable.ic_sync,
@@ -413,6 +426,7 @@ private fun LastCopyCard(at: Long, now: Long) {
                         else -> stringResource(
                             R.string.last_copy,
                             DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString(),
+
                         )
                     },
                     style = MaterialTheme.typography.titleSmall,
@@ -445,6 +459,7 @@ private fun BatteryRow(exempt: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Recent(
     items: List<VaultItem>?,
+
     actions: HomeActions,
     thumbnail: @Composable (VaultItem, Modifier) -> Unit,
 ) {
@@ -477,6 +492,7 @@ private fun Recent(
                 repeat(COLUMNS - row.size) { Box(Modifier.weight(1f)) }
             }
         }
+
     }
 }
 
@@ -495,17 +511,21 @@ private fun UpdateBanner(update: UpdateState, actions: HomeActions) {
         if (release.notes.isNotEmpty()) {
             Text(release.notes, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
-        val progress = update.progress
-        when {
-            progress != null -> LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            update.downloaded != null -> PrimaryButton(stringResource(R.string.install), actions.install)
-            else -> PrimaryButton(stringResource(R.string.download), actions.download)
+        // The title already says that an update is available.
+        if (update.phase != UpdatePhase.AVAILABLE) {
+            updateStatus(update)?.let { (text, tone) -> StatusLine(text, tone) }
         }
-        if (update.problem == UpdateProblem.DOWNLOAD_FAILED) {
-            StatusLine(stringResource(R.string.download_failed), Tone.ERROR)
+        update.progress?.let { progress ->
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        }
+        when (update.action) {
+            UpdateAction.DOWNLOAD -> PrimaryButton(updateActionLabel(update), actions.download)
+            UpdateAction.INSTALL -> PrimaryButton(updateActionLabel(update), actions.install)
+            UpdateAction.CHECK, UpdateAction.NONE -> Unit
         }
     }
 }
+
 
 private fun openAppSettings(context: Context) {
     openSystemScreen(
