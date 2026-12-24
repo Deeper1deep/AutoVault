@@ -114,6 +114,8 @@ fun AutoVaultCard(
 ) {
     Surface(
         color = color,
+        // Named, because a selected card would otherwise inherit the muted variant colour.
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = Radius.large,
         border = BorderStroke(1.dp, AutoVaultTheme.colors.border),
         modifier = modifier.fillMaxWidth(),
