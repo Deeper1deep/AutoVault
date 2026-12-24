@@ -1,68 +1,165 @@
 package com.deeper.autovault.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-// Deep vault teal with a brass accent.
-private val Light = lightColorScheme(
-    primary = Color(0xFF0F5C5E),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCDEBE7),
-    onPrimaryContainer = Color(0xFF052F30),
-    secondary = Color(0xFF4A6362),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDCE8E6),
-    onSecondaryContainer = Color(0xFF0C1F1F),
-    tertiary = Color(0xFF7A5900),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFE3A8),
-    onTertiaryContainer = Color(0xFF261A00),
-    background = Color(0xFFF4F7F6),
-    onBackground = Color(0xFF161D1C),
-    surface = Color(0xFFF4F7F6),
-    onSurface = Color(0xFF161D1C),
-    surfaceVariant = Color(0xFFDCE5E3),
-    onSurfaceVariant = Color(0xFF404948),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFEAF0EF),
-    surfaceContainerHigh = Color(0xFFE3EBE9),
-    surfaceContainerHighest = Color(0xFFDDE5E3),
-    outline = Color(0xFF707978),
-    outlineVariant = Color(0xFFC0C9C7),
+/** Colours the Material scheme has no role for. */
+@Immutable
+data class ExtraColors(
+    val accent: Color,
+    val textMuted: Color,
+    val border: Color,
+    val success: Color,
+    val successContainer: Color,
+    val warning: Color,
+    val warningContainer: Color,
 )
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFF83D4D1),
-    onPrimary = Color(0xFF003738),
-    primaryContainer = Color(0xFF0F4546),
-    onPrimaryContainer = Color(0xFFB6EDEA),
-    secondary = Color(0xFFB1CCCA),
-    onSecondary = Color(0xFF1C3534),
-    secondaryContainer = Color(0xFF2A3F3E),
-    onSecondaryContainer = Color(0xFFCDE8E6),
-    tertiary = Color(0xFFF2B84B),
-    onTertiary = Color(0xFF402D00),
-    tertiaryContainer = Color(0xFF5B4300),
-    onTertiaryContainer = Color(0xFFFFE3A8),
-    background = Color(0xFF0E1514),
-    onBackground = Color(0xFFDEE4E2),
-    surface = Color(0xFF0E1514),
-    onSurface = Color(0xFFDEE4E2),
-    surfaceVariant = Color(0xFF3F4948),
-    onSurfaceVariant = Color(0xFFBEC9C7),
-    surfaceContainerLow = Color(0xFF161D1C),
-    surfaceContainer = Color(0xFF1A2120),
-    surfaceContainerHigh = Color(0xFF252C2B),
-    surfaceContainerHighest = Color(0xFF2F3635),
-    outline = Color(0xFF899391),
-    outlineVariant = Color(0xFF3F4948),
+private fun Palette.extra() = ExtraColors(
+    accent = Color(accent),
+    textMuted = Color(textMuted),
+    border = Color(border),
+    success = Color(success),
+    successContainer = Color(successContainer),
+    warning = Color(warning),
+    warningContainer = Color(warningContainer),
 )
+
+private fun Palette.scheme(base: ColorScheme) = base.copy(
+    primary = Color(primary),
+    onPrimary = Color(onPrimary),
+    primaryContainer = Color(primaryContainer),
+    onPrimaryContainer = Color(onPrimaryContainer),
+    secondary = Color(secondary),
+    onSecondary = Color(onSecondary),
+    secondaryContainer = Color(primaryContainer),
+    onSecondaryContainer = Color(onPrimaryContainer),
+    tertiary = Color(accent),
+    onTertiary = Color(onSecondary),
+    tertiaryContainer = Color(warningContainer),
+    onTertiaryContainer = Color(textPrimary),
+    background = Color(background),
+    onBackground = Color(textPrimary),
+    surface = Color(background),
+    onSurface = Color(textPrimary),
+    surfaceVariant = Color(surfaceSubtle),
+    onSurfaceVariant = Color(textSecondary),
+    surfaceTint = Color(primary),
+    surfaceBright = Color(surfaceElevated),
+    surfaceDim = Color(background),
+    surfaceContainerLowest = Color(surface),
+    surfaceContainerLow = Color(surface),
+    surfaceContainer = Color(surface),
+    surfaceContainerHigh = Color(surfaceElevated),
+    surfaceContainerHighest = Color(surfaceSubtle),
+    outline = Color(textMuted),
+    outlineVariant = Color(border),
+    error = Color(error),
+    onError = Color(onError),
+    errorContainer = Color(errorContainer),
+    onErrorContainer = Color(textPrimary),
+)
+
+/** The spacing scale; screens use these instead of loose numbers. */
+object Spacing {
+    val xxs = 4.dp
+    val xs = 8.dp
+    val sm = 12.dp
+    val md = 16.dp
+    val lg = 20.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+    val xxxl = 40.dp
+    val section = 28.dp
+    val screen = 20.dp
+    val screenCompact = 16.dp
+    val touch = 48.dp
+}
+
+object Radius {
+    val small = RoundedCornerShape(10.dp)
+    val medium = RoundedCornerShape(14.dp)
+    val large = RoundedCornerShape(18.dp)
+    val extraLarge = RoundedCornerShape(24.dp)
+    val dialog = RoundedCornerShape(28.dp)
+    val pill = RoundedCornerShape(100.dp)
+}
+
+private val AutoVaultShapes = Shapes(
+    extraSmall = Radius.small,
+    small = Radius.small,
+    medium = Radius.medium,
+    large = Radius.large,
+    // Material dialogs take this one.
+    extraLarge = Radius.dialog,
+)
+
+/**
+ * The system font, which covers Arabic and Latin. No letter spacing, which would break
+ * Arabic joining, line heights with room for marks, and digits of equal width.
+ */
+private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight,
+    letterSpacing = 0.sp,
+    fontFeatureSettings = "tnum",
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+private val AutoVaultTypography = Typography(
+    displayLarge = style(32, 44, FontWeight.Bold),
+    displayMedium = style(30, 42, FontWeight.Bold),
+    displaySmall = style(28, 40, FontWeight.Bold),
+    headlineLarge = style(28, 40, FontWeight.Bold),
+    headlineMedium = style(24, 34, FontWeight.SemiBold),
+    headlineSmall = style(22, 32, FontWeight.SemiBold),
+    titleLarge = style(20, 30, FontWeight.SemiBold),
+    titleMedium = style(16, 25, FontWeight.SemiBold),
+    titleSmall = style(14, 22, FontWeight.SemiBold),
+    bodyLarge = style(16, 26),
+    bodyMedium = style(14, 23),
+    bodySmall = style(12, 20),
+    labelLarge = style(14, 20, FontWeight.SemiBold),
+    labelMedium = style(12, 18, FontWeight.Medium),
+    labelSmall = style(11, 16, FontWeight.Medium),
+)
+
+private val LocalExtraColors = staticCompositionLocalOf { DarkPalette.extra() }
+
+object AutoVaultTheme {
+    val colors: ExtraColors
+        @Composable @ReadOnlyComposable
+        get() = LocalExtraColors.current
+}
 
 @Composable
-fun AutoVaultTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun AutoVaultTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val palette = if (dark) DarkPalette else LightPalette
+    val scheme = palette.scheme(if (dark) darkColorScheme() else lightColorScheme())
+    CompositionLocalProvider(LocalExtraColors provides palette.extra()) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = AutoVaultTypography,
+            shapes = AutoVaultShapes,
+            content = content,
+        )
+    }
 }
