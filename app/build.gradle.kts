@@ -13,8 +13,8 @@ android {
         applicationId = "com.deeper.autovault"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.2.2"
     }
 
     // Signing values come only from the environment; CI decodes the keystore from a secret.
@@ -29,6 +29,7 @@ android {
             }
         }
     }
+
 
     buildTypes {
         release {
@@ -62,6 +63,7 @@ kotlin {
 }
 
 // The database schema of every version is kept in the repository.
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -94,6 +96,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.15.1")
     testImplementation("androidx.test:core:1.6.1")
     // Screens are rendered on the JVM so their look can be checked without a phone.
+
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")

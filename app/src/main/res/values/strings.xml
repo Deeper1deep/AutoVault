@@ -30,6 +30,7 @@
     <string name="video">Video</string>
     <string name="back">Back</string>
     <string name="restore">Restore to gallery</string>
+
     <string name="delete_copy">Delete copy</string>
     <string name="delete_title">Delete this copy?</string>
     <string name="delete_body">The encrypted copy is removed permanently. If the original is gone, it cannot be recovered.</string>
@@ -62,6 +63,7 @@
     <string name="use_pin">Use PIN</string>
     <string name="use_fingerprint">Use fingerprint</string>
 
+
     <string name="last_copy">Last copy %1$s</string>
     <string name="last_copy_never">No copies made yet</string>
     <string name="just_now">just now</string>
@@ -93,7 +95,8 @@
     <string name="import_hint">Add items from an .avbackup file</string>
     <string name="change_pin">Change PIN</string>
     <string name="auto_update">Check for updates automatically</string>
-    <string name="auto_update_hint">At most once a day. This is the only use of the internet.</string>
+    <string name="auto_update_hint">Checks once a day and never installs by itself. This is the only use of the internet.</string>
+
     <string name="check_now">Check for updates now</string>
     <string name="checking">Checking…</string>
     <string name="up_to_date">You have the latest version</string>
@@ -126,6 +129,7 @@
 
     <string name="service_running">AutoVault is running</string>
     <string name="service_channel">Background watching</string>
+
     <string name="keep_watching">Background monitoring</string>
     <string name="keep_watching_hint">Watches for new photos and videos and copies the selected ones, even when the app is closed, with a permanent quiet notification.</string>
     <string name="keep_watching_off">Background watching is off: copies will only happen while the app is open. A 15-minute check still runs, but Android may delay it.</string>
@@ -158,6 +162,7 @@
     <string name="video_no_playback">This is the first frame. AutoVault does not play videos; restore it to watch it in your gallery.</string>
 
     <string name="system_screen_unavailable">This phone does not offer that system screen.</string>
+
     <string name="battery_exempt_note">Android may still stop background work in some cases.</string>
     <string name="folders_none_title">No folders</string>
     <string name="export_title">Export encrypted backup</string>
@@ -175,4 +180,29 @@
     <string name="import_success">Import finished</string>
     <string name="export_stopped">No backup was created</string>
     <string name="import_stopped">Import did not finish</string>
+
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_ready">Downloaded and ready to install</string>
+    <string name="install_again">Install again</string>
+    <string name="install_blocked">Android is blocking installs from AutoVault. Allow it in system settings, come back, then press Install again.</string>
+    <string name="install_started">Install started. Confirm it in Android’s window. If none appeared, press Install again.</string>
+    <string name="install_viewer">AutoVault could not start the install itself, so it opened Android’s installer. It will not know how that ends.</string>
+    <string name="install_cancelled">The install was cancelled.</string>
+    <string name="failed_file_missing">The update file is gone. Download it again.</string>
+    <string name="failed_unreadable">The downloaded file’s package or signature could not be read. Download it again.</string>
+    <string name="failed_signature">Signature check failed: the file is signed with a different key from the installed app.</string>
+    <string name="failed_not_newer">Version check failed: the file is not newer than the installed app.</string>
+    <string name="failed_no_installer">Android’s installer could not be opened.</string>
+    <string name="failed_blocked">The phone or a security app blocked the install.</string>
+    <string name="failed_conflict">The update conflicts with an installed package.</string>
+
+    <string name="failed_incompatible">The update is not compatible with this phone.</string>
+    <string name="failed_invalid">Android rejected the file as invalid.</string>
+    <string name="failed_storage">Not enough free space to install.</string>
+    <string name="failed_timeout">The install timed out.</string>
+    <string name="failed_other">The install failed.</string>
+    <string name="failed_with_code">%1$s (error code %2$d)</string>
+    <string name="update_latest">Latest version found: %1$s</string>
+    <string name="update_last_checked">Last checked: %1$s</string>
+    <string name="update_never_checked">Not checked yet</string>
 </resources>
