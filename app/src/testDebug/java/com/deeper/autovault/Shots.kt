@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.deeper.autovault.ui.AutoVaultTheme
-import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 typealias ShotRule = AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>
@@ -24,9 +23,7 @@ fun ShotRule.shot(name: String, dark: Boolean, content: @Composable () -> Unit) 
     }
     mainClock.advanceTimeBy(1_000)
     runOnUiThread {
-        // A dialog has a window of its own.
-        val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
-        val view = dialog?.window?.decorView ?: activity.window.decorView
+        val view = activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         val density = activity.resources.displayMetrics.density

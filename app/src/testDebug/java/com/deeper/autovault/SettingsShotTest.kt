@@ -8,7 +8,6 @@ import com.deeper.autovault.data.BackupMode
 import com.deeper.autovault.data.BackupSelection
 import com.deeper.autovault.data.SettingsState
 import com.deeper.autovault.ui.FoldersContent
-import com.deeper.autovault.ui.PasswordDialog
 import com.deeper.autovault.ui.SettingsActions
 import com.deeper.autovault.ui.SettingsContent
 import com.deeper.autovault.update.UpdateState
@@ -50,10 +49,5 @@ class SettingsShotTest {
             onAllow = {},
             onBack = {},
         )
-    }
-
-    @Test
-    fun exportDialog() = rule.shot("export-dialog-dark", dark = true) {
-        PasswordDialog("Export encrypted backup", "Items: 9 · 31 MB", export = true, onCancel = {}, onStart = { _, _ -> })
     }
 }

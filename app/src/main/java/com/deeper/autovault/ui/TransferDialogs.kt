@@ -143,7 +143,7 @@ private fun fileSummary(source: Uri): String? {
 }
 
 @Composable
-internal fun PasswordDialog(
+private fun PasswordDialog(
     title: String,
     detail: String?,
     export: Boolean,
