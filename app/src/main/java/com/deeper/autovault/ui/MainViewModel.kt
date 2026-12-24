@@ -48,7 +48,7 @@ sealed interface UiMessage {
     data object PinChanged : UiMessage
 }
 
-enum class Screen { HOME, SETTINGS, FOLDERS, CHANGE_PIN }
+enum class Screen { HOME, GALLERY, SETTINGS, FOLDERS, CHANGE_PIN }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val settings = Settings(application)
@@ -59,7 +59,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val keyState = VaultKeyGuard.state
 
     val items = repository.observeItems()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val settingsState = settings.state
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
     /** Null until read, so neither setup nor the vault flashes up first. */

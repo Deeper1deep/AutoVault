@@ -1,14 +1,10 @@
 <resources>
     <string name="app_name" translatable="false">AutoVault</string>
 
-    <string name="watching_on">Watching is on</string>
-    <string name="watching_off">Watching is off</string>
     <string name="watching_on_detail">New photos and videos are copied automatically.</string>
     <string name="watching_paused_detail">Paused. Anything taken meanwhile is copied when you resume.</string>
     <string name="watching_no_access_detail">Allow access to your photos and videos to start.</string>
     <string name="auto_copy">Automatic copying</string>
-    <string name="copies">Copies</string>
-    <string name="total_size">Total size</string>
     <string name="run_now">Run a copy pass now</string>
     <string name="running">Copying…</string>
     <string name="last_run">Last check: %1$s</string>
@@ -76,8 +72,6 @@
     <string name="battery_setting">Battery optimization</string>
     <string name="battery_setting_hint">In the system list, choose “All apps”, find AutoVault and turn optimization off.</string>
 
-    <string name="storage">Storage</string>
-    <string name="free_space">Free on phone</string>
 
     <string name="folders">Folders to back up</string>
     <string name="folders_everything">Everything</string>
@@ -144,4 +138,16 @@
     <string name="unlock_title">Unlock your vault</string>
     <string name="pin_progress">%1$d of %2$d digits entered</string>
     <string name="pin_unexpected">Something went wrong while checking. Try again.</string>
+
+    <string name="vault_summary">In your vault</string>
+    <string name="photos_count">Photos: %1$d</string>
+    <string name="videos_count">Videos: %1$d</string>
+    <string name="free_on_phone">%1$s free on this phone</string>
+    <string name="status_on">On</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_blocked">Waiting for access</string>
+    <string name="latest_in_vault">Latest in your vault</string>
+    <string name="view_all">View all</string>
+    <string name="gallery">Gallery</string>
+    <string name="photo">Photo</string>
 </resources>

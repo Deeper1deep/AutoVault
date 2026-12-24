@@ -1,5 +1,17 @@
 package com.deeper.autovault.ui
 
+import com.deeper.autovault.data.VaultItem
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
 import android.database.ContentObserver
 import android.os.Bundle
 import android.os.Handler
@@ -133,36 +145,72 @@ private fun Vault(viewModel: MainViewModel, onExport: () -> Unit, onImport: () -
         viewModel.messageShown()
     }
 
-    val selected = items.firstOrNull { it.id == selectedId }
+    val galleryState = rememberLazyListState()
+    val selected = items?.firstOrNull { it.id == selectedId }
     val host: @Composable () -> Unit = { SnackbarHost(snackbar) }
     val home = { viewModel.screen.value = Screen.HOME }
     val settings = { viewModel.screen.value = Screen.SETTINGS }
 
-    if (selected != null) {
-        val close = { viewModel.selectedId.value = null }
-        BackHandler(onBack = close)
-        PreviewScreen(viewModel, selected, host, onBack = close)
-    } else {
-        when (screen) {
-            Screen.HOME -> HomeScreen(
-                viewModel, items, listState, host,
-                onSettings = settings,
-                onOpen = { viewModel.selectedId.value = it.id },
-            )
-            Screen.SETTINGS -> {
-                BackHandler(onBack = home)
-                SettingsScreen(viewModel, host, onBack = home, onExport = onExport, onImport = onImport)
-            }
-            Screen.FOLDERS -> {
-                BackHandler(onBack = settings)
-                FoldersScreen(viewModel, onBack = settings)
-            }
-            Screen.CHANGE_PIN -> {
-                BackHandler(onBack = settings)
-                ChangePinScreen(viewModel.pins, onBack = settings, onDone = viewModel::pinChanged)
+    // Screens fade and slide a little, forwards or backwards along the reading direction.
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    AnimatedContent(
+        targetState = Route(screen, selected?.id),
+        transitionSpec = {
+            val direction = if (targetState.depth >= initialState.depth) forward else -forward
+            (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { direction * it / 12 }) togetherWith
+                fadeOut(tween(120))
+        },
+        label = "screen",
+    ) { route ->
+        if (route.itemId != null) {
+            // Remembered so that a deleted item stays on screen while it fades out.
+            var shown by remember { mutableStateOf<VaultItem?>(null) }
+            val item = items?.firstOrNull { it.id == route.itemId } ?: shown
+            SideEffect { shown = item }
+            val close = { viewModel.selectedId.value = null }
+            BackHandler(onBack = close)
+            if (item != null) PreviewScreen(viewModel, item, host, onBack = close)
+        } else {
+            when (route.screen) {
+                Screen.HOME -> HomeScreen(
+                    viewModel, items, listState, host,
+                    onSettings = settings,
+                    onGallery = { viewModel.screen.value = Screen.GALLERY },
+                    onOpen = { viewModel.selectedId.value = it.id },
+                )
+                Screen.GALLERY -> {
+                    BackHandler(onBack = home)
+                    GalleryScreen(
+                        items.orEmpty(), galleryState, host,
+                        thumbnail = { item, modifier -> Thumbnail(item, viewModel.previews, modifier) },
+                        onBack = home,
+                        onOpen = { viewModel.selectedId.value = it.id },
+                    )
+                }
+                Screen.SETTINGS -> {
+                    BackHandler(onBack = home)
+                    SettingsScreen(viewModel, host, onBack = home, onExport = onExport, onImport = onImport)
+                }
+                Screen.FOLDERS -> {
+                    BackHandler(onBack = settings)
+                    FoldersScreen(viewModel, onBack = settings)
+                }
+                Screen.CHANGE_PIN -> {
+                    BackHandler(onBack = settings)
+                    ChangePinScreen(viewModel.pins, onBack = settings, onDone = viewModel::pinChanged)
+                }
             }
         }
     }
 
     TransferDialogs(viewModel)
+}
+
+private data class Route(val screen: Screen, val itemId: Long?) {
+    val depth = when {
+        itemId != null -> 3
+        screen == Screen.HOME -> 0
+        screen == Screen.GALLERY || screen == Screen.SETTINGS -> 1
+        else -> 2
+    }
 }
