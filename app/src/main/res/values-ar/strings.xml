@@ -138,4 +138,8 @@
 
     <string name="vault_lost_title">لا يمكن فتح هذه الخزنة</string>
     <string name="vault_lost_body">مفتاح التشفير الذي يحفظه أندرويد لهذا التطبيق لم يعد موجودًا. النسخ الموجودة لا يمكن فك تشفيرها، لا بهذا التطبيق ولا بغيره. لن يُنسخ شيء جديد، ولم يُنشأ مفتاح جديد، ولم يُحذف شيء. إن كنت قد صدّرت ملف ‎.avbackup فاحذف هذه النسخ (أو امسح بيانات التطبيق) ثم استورده.</string>
+
+    <string name="unlock_title">افتح خزنتك</string>
+    <string name="pin_progress">أُدخل %1$d من %2$d أرقام</string>
+    <string name="pin_unexpected">حدث خطأ أثناء التحقق. حاول مجددًا.</string>
 </resources>

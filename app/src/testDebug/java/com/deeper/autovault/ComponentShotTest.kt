@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.deeper.autovault.ui.AutoVaultCard
 import com.deeper.autovault.ui.EmptyState
@@ -49,7 +50,7 @@ class ComponentShotTest {
                 StatusLine("Failed", Tone.ERROR)
                 SecondaryButton("Secondary", {})
             }
-            AutoVaultCard {
+            AutoVaultCard(padding = 0.dp, spacing = 0.dp) {
                 SettingsRow(com.deeper.autovault.R.drawable.ic_shield, "Settings row", hint = "Hint text", onClick = {})
                 SettingsRow(com.deeper.autovault.R.drawable.ic_battery, "Another row", tone = Tone.WARNING, onClick = {})
             }
