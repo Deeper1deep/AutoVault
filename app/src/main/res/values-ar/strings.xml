@@ -30,6 +30,7 @@
     <string name="restore">استعادة إلى المعرض</string>
     <string name="delete_copy">حذف النسخة</string>
     <string name="delete_title">حذف هذه النسخة؟</string>
+
     <string name="delete_body">ستُحذف النسخة المشفّرة نهائيًا. إذا كان الأصل محذوفًا فلا يمكن استرجاعها.</string>
     <string name="delete_confirm">حذف</string>
     <string name="cancel">إلغاء</string>
@@ -62,6 +63,7 @@
 
     <string name="last_copy">آخر نسخة %1$s</string>
     <string name="last_copy_never">لم تُنسخ أي ملفات بعد</string>
+
     <string name="just_now">الآن</string>
     <string name="failed_copies">نسخ فاشلة: %1$d</string>
     <string name="retry">إعادة المحاولة</string>
@@ -91,9 +93,10 @@
     <string name="import_hint">إضافة العناصر من ملف .avbackup</string>
     <string name="change_pin">تغيير الرمز</string>
     <string name="auto_update">البحث عن تحديثات تلقائيًا</string>
-    <string name="auto_update_hint">مرة يوميًا على الأكثر، وهذا هو الاستخدام الوحيد للإنترنت.</string>
+    <string name="auto_update_hint">يبحث مرة يوميًا ولا يثبّت شيئًا من تلقاء نفسه. وهذا هو الاستخدام الوحيد للإنترنت.</string>
     <string name="check_now">البحث عن تحديث الآن</string>
     <string name="checking">جارٍ البحث…</string>
+
     <string name="up_to_date">لديك أحدث إصدار</string>
     <string name="check_failed">تعذّر البحث. هل أنت متصل؟</string>
     <string name="version">الإصدار %1$s</string>
@@ -126,6 +129,7 @@
     <string name="service_channel">المراقبة في الخلفية</string>
     <string name="keep_watching">المراقبة في الخلفية</string>
     <string name="keep_watching_hint">يراقب الصور والفيديوهات الجديدة وينسخ المحدد منها حتى والتطبيق مغلق، مع إشعار دائم هادئ.</string>
+
     <string name="keep_watching_off">المراقبة في الخلفية متوقفة: لن يتم النسخ إلا والتطبيق مفتوح. يبقى فحص كل 15 دقيقة لكن أندرويد قد يؤخره.</string>
     <string name="keep_watching_off_title">إيقاف المراقبة في الخلفية؟</string>
     <string name="turn_off">إيقاف</string>
@@ -158,6 +162,7 @@
     <string name="system_screen_unavailable">هذا الهاتف لا يوفّر شاشة النظام هذه.</string>
     <string name="battery_exempt_note">قد يوقف أندرويد العمل في الخلفية في بعض الحالات رغم ذلك.</string>
     <string name="folders_none_title">لا توجد مجلدات</string>
+
     <string name="export_title">تصدير نسخة احتياطية مشفّرة</string>
     <string name="export_intro">ينشئ ملف ‎.avbackup مشفّرًا واحدًا يضم النسخ الموجودة في خزنتك.</string>
     <string name="export_contents">العناصر: %1$d · %2$s</string>
@@ -173,4 +178,29 @@
     <string name="import_success">اكتمل الاستيراد</string>
     <string name="export_stopped">لم تُنشأ نسخة احتياطية</string>
     <string name="import_stopped">لم يكتمل الاستيراد</string>
+
+    <string name="update_downloading">جارٍ التنزيل… %1$d%%</string>
+    <string name="update_ready">اكتمل التنزيل، والتحديث جاهز للتثبيت.</string>
+    <string name="install_again">حاول التثبيت مجددًا</string>
+    <string name="install_blocked">أندرويد يمنع AutoVault من تثبيت التطبيقات. اسمح بذلك من إعدادات النظام، ثم ارجع واضغط «حاول التثبيت مجددًا».</string>
+    <string name="install_started">بدأ التثبيت. أكّده في نافذة أندرويد، وإن لم تظهر فاضغط «حاول التثبيت مجددًا».</string>
+    <string name="install_viewer">تعذّر بدء التثبيت من داخل التطبيق، ففُتح مثبّت أندرويد. لن يعرف AutoVault النتيجة.</string>
+    <string name="install_cancelled">أُلغي التثبيت.</string>
+    <string name="failed_file_missing">ملف التحديث لم يعد موجودًا. نزّله مرة أخرى.</string>
+    <string name="failed_unreadable">تعذّرت قراءة حزمة الملف المنزَّل أو توقيعه. نزّله مرة أخرى.</string>
+    <string name="failed_signature">فشل فحص التوقيع: الملف موقَّع بمفتاح يختلف عن مفتاح التطبيق المثبَّت.</string>
+    <string name="failed_not_newer">فشل فحص رقم الإصدار: الملف ليس أحدث من التطبيق المثبَّت.</string>
+    <string name="failed_no_installer">تعذّر فتح مثبّت أندرويد.</string>
+    <string name="failed_blocked">منع الهاتف أو تطبيق حماية عملية التثبيت.</string>
+    <string name="failed_conflict">يتعارض التحديث مع حزمة مثبَّتة.</string>
+    <string name="failed_incompatible">التحديث غير متوافق مع هذا الهاتف.</string>
+    <string name="failed_invalid">رفض أندرويد الملف لأنه غير صالح.</string>
+
+    <string name="failed_storage">لا توجد مساحة كافية للتثبيت.</string>
+    <string name="failed_timeout">انتهت مهلة التثبيت.</string>
+    <string name="failed_other">فشل التثبيت.</string>
+    <string name="failed_with_code">%1$s (رمز الخطأ: %2$d)</string>
+    <string name="update_latest">أحدث إصدار وُجد: %1$s</string>
+    <string name="update_last_checked">آخر بحث: %1$s</string>
+    <string name="update_never_checked">لم يُبحث عن تحديثات بعد</string>
 </resources>
