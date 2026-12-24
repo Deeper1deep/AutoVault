@@ -12,6 +12,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "items", indices = [Index("dateTaken"), Index("kind", "size", "dateModified")])
@@ -79,17 +81,42 @@ interface VaultDao {
     suspend fun inVaultCount(kind: MediaKind, mediaStoreId: Long, size: Long, dateModified: Long, name: String): Int
 }
 
-@Database(entities = [VaultItem::class, HandledEntry::class], version = 1, exportSchema = false)
+object VaultMigrations {
+    /**
+     * Every build so far already created `handled` at version 1, so the table is normally
+     * there; IF NOT EXISTS also covers a version-1 file that only has `items`.
+     */
+    private val FROM_1_TO_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `handled` (`kind` TEXT NOT NULL, `mediaStoreId` INTEGER NOT NULL, " +
+                    "`size` INTEGER NOT NULL, `dateModified` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`kind`, `mediaStoreId`, `size`, `dateModified`))",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2)
+}
+
+@Database(entities = [VaultItem::class, HandledEntry::class], version = VaultDatabase.VERSION, exportSchema = true)
 abstract class VaultDatabase : RoomDatabase() {
     abstract fun dao(): VaultDao
 
     companion object {
+        const val VERSION = 2
+        private const val NAME = "vault.db"
+
+        /** The only way the database is opened, so tests run the same migrations. */
+        fun builder(context: Context, name: String = NAME) =
+            Room.databaseBuilder(context.applicationContext, VaultDatabase::class.java, name)
+                .addMigrations(*VaultMigrations.ALL)
+
         @Volatile
         private var instance: VaultDatabase? = null
 
         fun get(context: Context): VaultDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, VaultDatabase::class.java, "vault.db")
-                .build()
+            instance ?: builder(context).build()
                 .also { instance = it }
         }
     }

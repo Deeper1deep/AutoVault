@@ -43,6 +43,9 @@ jobs:
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest
 
+      - name: Exported database schemas
+        run: for f in app/schemas/*/*.json; do echo "=== $f"; cat "$f"; done
+
       - name: Build debug and signed release APKs
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
