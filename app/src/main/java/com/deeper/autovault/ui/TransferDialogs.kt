@@ -1,5 +1,18 @@
 package com.deeper.autovault.ui
 
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +59,8 @@ fun TransferDialogs(viewModel: MainViewModel) {
     when (val current = state) {
         is TransferState.Running -> Progress(current)
         is TransferState.Done -> Result(
+            Tone.SUCCESS,
+            stringResource(if (current.kind == TransferKind.EXPORT) R.string.export_success else R.string.import_success),
             buildString {
                 if (current.kind == TransferKind.EXPORT) {
                     append(stringResource(R.string.export_done, current.items))
@@ -58,6 +73,8 @@ fun TransferDialogs(viewModel: MainViewModel) {
             },
         )
         is TransferState.Failed -> Result(
+            Tone.ERROR,
+            stringResource(if (current.kind == TransferKind.EXPORT) R.string.export_stopped else R.string.import_stopped),
             buildString {
                 val reason = when {
                     current.reason == TransferFailure.KEY_MISSING -> R.string.vault_lost_title
@@ -75,13 +92,15 @@ fun TransferDialogs(viewModel: MainViewModel) {
         )
         TransferState.Idle -> when {
             exportTarget != null -> PasswordDialog(
-                title = stringResource(R.string.export_vault),
+                title = stringResource(R.string.export_title),
+                detail = exportSummary(viewModel),
                 export = true,
                 onCancel = viewModel::abandonExport,
                 onStart = { password, _ -> viewModel.startExport(password) },
             )
             importSource != null -> PasswordDialog(
                 title = stringResource(R.string.import_vault),
+                detail = importSource?.let { fileSummary(it) },
                 export = false,
                 onCancel = { viewModel.pendingImport.value = null },
                 onStart = viewModel::startImport,
@@ -90,9 +109,43 @@ fun TransferDialogs(viewModel: MainViewModel) {
     }
 }
 
+/** How much the backup will hold, from the vault's own records. */
+@Composable
+private fun exportSummary(viewModel: MainViewModel): String? {
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    return items?.let {
+        stringResource(
+            R.string.export_contents,
+            it.size,
+            Formatter.formatShortFileSize(context, it.sumOf { item -> item.sizeBytes }),
+        )
+    }
+}
+
+/** The name and size of the chosen file, as far as its provider tells them. */
+@Composable
+private fun fileSummary(source: Uri): String? {
+    val context = LocalContext.current
+    val summary by produceState<String?>(null, source) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+                context.contentResolver.query(source, columns, null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val name = cursor.getString(0)
+                    if (cursor.isNull(1)) name else "$name · ${Formatter.formatShortFileSize(context, cursor.getLong(1))}"
+                }
+            }.getOrNull()
+        }
+    }
+    return summary
+}
+
 @Composable
 private fun PasswordDialog(
     title: String,
+    detail: String?,
     export: Boolean,
     onCancel: () -> Unit,
     onStart: (CharArray, Boolean) -> Unit,
@@ -100,48 +153,74 @@ private fun PasswordDialog(
     // Deliberately not saveable: the password must not end up in saved instance state.
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
     var toGallery by remember { mutableStateOf(false) }
     val valid = if (export) password.length >= MIN_PASSWORD && password == repeat else password.isNotEmpty()
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(title) },
+        icon = { IconBadge(if (export) R.drawable.ic_export else R.drawable.ic_import) },
+        title = { Text(title, textAlign = TextAlign.Center) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(if (export) R.string.export_intro else R.string.import_intro))
+                if (detail != null) {
+                    Text(detail, style = MaterialTheme.typography.titleSmall)
+                }
                 Text(stringResource(if (export) R.string.export_password_body else R.string.import_password_body))
-                PasswordField(password, stringResource(R.string.password)) { password = it }
+                PasswordField(password, stringResource(R.string.password), visible, { visible = !visible }) {
+                    password = it
+                }
                 if (export) {
-                    PasswordField(repeat, stringResource(R.string.password_again)) { repeat = it }
+                    PasswordField(repeat, stringResource(R.string.password_again), visible, { visible = !visible }) {
+                        repeat = it
+                    }
+                    if (repeat.isNotEmpty() && repeat != password) {
+                        StatusLine(stringResource(R.string.passwords_differ), Tone.ERROR)
+                    }
                 } else {
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().heightIn(min = Spacing.touch)
                             .toggleable(toGallery, role = Role.Checkbox, onValueChange = { toGallery = it }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = toGallery, onCheckedChange = null)
+                        Spacer(Modifier.width(Spacing.xs))
                         Text(stringResource(R.string.also_gallery))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onStart(password.toCharArray(), toGallery) }) {
-                Text(stringResource(R.string.start))
-            }
+            PrimaryButton(stringResource(R.string.start), { onStart(password.toCharArray(), toGallery) }, enabled = valid)
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
-private fun PasswordField(value: String, label: String, onChange: (String) -> Unit) {
+private fun PasswordField(
+    value: String,
+    label: String,
+    visible: Boolean,
+    onToggle: () -> Unit,
+    onChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        shape = Radius.medium,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            BarIcon(
+                if (visible) R.drawable.ic_eye_off else R.drawable.ic_eye,
+                stringResource(if (visible) R.string.hide_password else R.string.show_password),
+                onToggle,
+            )
+        },
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -153,16 +232,21 @@ private fun Progress(state: TransferState.Running) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+    val export = state.kind == TransferKind.EXPORT
     AlertDialog(
         onDismissRequest = {},
-        title = {
-            Text(stringResource(if (state.kind == TransferKind.EXPORT) R.string.exporting else R.string.importing))
-        },
+        title = { Text(stringResource(if (export) R.string.exporting else R.string.importing)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LinearProgressIndicator(progress = { state.fraction }, modifier = Modifier.fillMaxWidth())
-                Text("${(state.fraction * 100).toInt()}%")
+                Text("${(state.fraction * 100).toInt()}%", style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(if (export) R.string.items_written else R.string.items_added, state.items))
                 Text(stringResource(R.string.keep_open))
+                Text(
+                    stringResource(if (export) R.string.cancel_export_note else R.string.cancel_import_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {
@@ -172,9 +256,11 @@ private fun Progress(state: TransferState.Running) {
 }
 
 @Composable
-private fun Result(text: String) {
+private fun Result(tone: Tone, title: String, text: String) {
     AlertDialog(
         onDismissRequest = TransferManager::dismiss,
+        icon = { IconBadge(if (tone == Tone.SUCCESS) R.drawable.ic_check else R.drawable.ic_error, tone) },
+        title = { Text(title, textAlign = TextAlign.Center) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = TransferManager::dismiss) { Text(stringResource(R.string.ok)) } },
     )

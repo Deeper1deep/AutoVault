@@ -83,10 +83,10 @@
     <string name="folders_items">%1$s · %2$d items</string>
     <string name="folders_none">No folders found. Allow access to photos and videos first.</string>
 
-    <string name="section_backup">Backup</string>
+    <string name="section_backup">Backup and transfer</string>
     <string name="section_security">Security</string>
-    <string name="section_updates">Updates</string>
-    <string name="section_background">Background</string>
+    <string name="section_updates">About the app</string>
+    <string name="section_background">Automatic copying</string>
     <string name="export_vault">Export vault</string>
     <string name="export_hint">One password-protected .avbackup file that also opens on another phone</string>
     <string name="import_vault">Import a backup</string>
@@ -126,8 +126,8 @@
 
     <string name="service_running">AutoVault is running</string>
     <string name="service_channel">Background watching</string>
-    <string name="keep_watching">Keep watching in the background</string>
-    <string name="keep_watching_hint">Copies new items even when the app is closed, with a permanent quiet notification.</string>
+    <string name="keep_watching">Background monitoring</string>
+    <string name="keep_watching_hint">Watches for new photos and videos and copies the selected ones, even when the app is closed, with a permanent quiet notification.</string>
     <string name="keep_watching_off">Background watching is off: copies will only happen while the app is open. A 15-minute check still runs, but Android may delay it.</string>
     <string name="keep_watching_off_title">Stop watching in the background?</string>
     <string name="turn_off">Turn off</string>
@@ -156,4 +156,23 @@
     <string name="preview_unavailable">Preview unavailable</string>
     <string name="file_missing">The encrypted file of this copy is missing from the vault, so it cannot be shown or restored.</string>
     <string name="video_no_playback">This is the first frame. AutoVault does not play videos; restore it to watch it in your gallery.</string>
+
+    <string name="system_screen_unavailable">This phone does not offer that system screen.</string>
+    <string name="battery_exempt_note">Android may still stop background work in some cases.</string>
+    <string name="folders_none_title">No folders</string>
+    <string name="export_title">Export encrypted backup</string>
+    <string name="export_intro">Creates one encrypted .avbackup file with the copies in your vault.</string>
+    <string name="export_contents">Items: %1$d · %2$s</string>
+    <string name="import_intro">Adds the photos and videos of an AutoVault backup to this vault.</string>
+    <string name="passwords_differ">The passwords do not match.</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="items_written">Items written: %1$d</string>
+    <string name="items_added">Items added: %1$d</string>
+    <string name="cancel_export_note">Cancelling removes the unfinished file.</string>
+    <string name="cancel_import_note">Cancelling keeps the items already added.</string>
+    <string name="export_success">Backup created</string>
+    <string name="import_success">Import finished</string>
+    <string name="export_stopped">No backup was created</string>
+    <string name="import_stopped">Import did not finish</string>
 </resources>

@@ -81,10 +81,10 @@
     <string name="folders_items">%1$s · العناصر: %2$d</string>
     <string name="folders_none">لا توجد مجلدات. اسمح بالوصول إلى الصور والفيديوهات أولًا.</string>
 
-    <string name="section_backup">النسخ الاحتياطي</string>
+    <string name="section_backup">النسخ الاحتياطي والنقل</string>
     <string name="section_security">الأمان</string>
-    <string name="section_updates">التحديثات</string>
-    <string name="section_background">العمل في الخلفية</string>
+    <string name="section_updates">عن التطبيق</string>
+    <string name="section_background">النسخ التلقائي</string>
     <string name="export_vault">تصدير الخزنة</string>
     <string name="export_hint">ملف .avbackup واحد بكلمة مرور، ويُفتح على هاتف آخر</string>
     <string name="import_vault">استيراد نسخة احتياطية</string>
@@ -124,8 +124,8 @@
 
     <string name="service_running">AutoVault يعمل</string>
     <string name="service_channel">المراقبة في الخلفية</string>
-    <string name="keep_watching">استمرار المراقبة في الخلفية</string>
-    <string name="keep_watching_hint">ينسخ الجديد حتى والتطبيق مغلق، مع إشعار دائم هادئ.</string>
+    <string name="keep_watching">المراقبة في الخلفية</string>
+    <string name="keep_watching_hint">يراقب الصور والفيديوهات الجديدة وينسخ المحدد منها حتى والتطبيق مغلق، مع إشعار دائم هادئ.</string>
     <string name="keep_watching_off">المراقبة في الخلفية متوقفة: لن يتم النسخ إلا والتطبيق مفتوح. يبقى فحص كل 15 دقيقة لكن أندرويد قد يؤخره.</string>
     <string name="keep_watching_off_title">إيقاف المراقبة في الخلفية؟</string>
     <string name="turn_off">إيقاف</string>
@@ -154,4 +154,23 @@
     <string name="preview_unavailable">المعاينة غير متاحة</string>
     <string name="file_missing">الملف المشفّر لهذه النسخة غير موجود في الخزنة، لذلك لا يمكن عرضها ولا استعادتها.</string>
     <string name="video_no_playback">هذه أول لقطة من الفيديو. AutoVault لا يشغّل الفيديو، فاستعده لمشاهدته في المعرض.</string>
+
+    <string name="system_screen_unavailable">هذا الهاتف لا يوفّر شاشة النظام هذه.</string>
+    <string name="battery_exempt_note">قد يوقف أندرويد العمل في الخلفية في بعض الحالات رغم ذلك.</string>
+    <string name="folders_none_title">لا توجد مجلدات</string>
+    <string name="export_title">تصدير نسخة احتياطية مشفّرة</string>
+    <string name="export_intro">ينشئ ملف ‎.avbackup مشفّرًا واحدًا يضم النسخ الموجودة في خزنتك.</string>
+    <string name="export_contents">العناصر: %1$d · %2$s</string>
+    <string name="import_intro">يضيف صور وفيديوهات نسخة AutoVault الاحتياطية إلى هذه الخزنة.</string>
+    <string name="passwords_differ">كلمتا المرور غير متطابقتين.</string>
+    <string name="show_password">إظهار كلمة المرور</string>
+    <string name="hide_password">إخفاء كلمة المرور</string>
+    <string name="items_written">العناصر المكتوبة: %1$d</string>
+    <string name="items_added">العناصر المضافة: %1$d</string>
+    <string name="cancel_export_note">الإلغاء يحذف الملف غير المكتمل.</string>
+    <string name="cancel_import_note">الإلغاء يُبقي العناصر التي أضيفت.</string>
+    <string name="export_success">أُنشئت النسخة الاحتياطية</string>
+    <string name="import_success">اكتمل الاستيراد</string>
+    <string name="export_stopped">لم تُنشأ نسخة احتياطية</string>
+    <string name="import_stopped">لم يكتمل الاستيراد</string>
 </resources>

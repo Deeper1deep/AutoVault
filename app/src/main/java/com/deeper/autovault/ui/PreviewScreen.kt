@@ -4,12 +4,15 @@ import android.graphics.Bitmap
 import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,11 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deeper.autovault.R
@@ -114,37 +119,46 @@ internal fun PreviewContent(
             topBar = { AutoVaultTopBar(item.displayName, onBack) },
             snackbarHost = snackbarHost,
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    when (picture) {
-                        Picture.Loading -> CircularProgressIndicator()
-                        Picture.Missing -> Unavailable(stringResource(R.string.file_missing))
-                        Picture.Failed -> Unavailable(stringResource(R.string.preview_failed))
-                        is Picture.Ready -> Image(
-                            picture.bitmap.asImageBitmap(),
-                            contentDescription = item.displayName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                // With large text or a short window the details would squeeze the picture out,
+                // so the whole page scrolls and the picture keeps a fixed share of it.
+                val scrolls = maxHeight < 480.dp || LocalDensity.current.fontScale > 1.3f
+                val pictureHeight = maxHeight * 0.6f
                 Column(
-                    Modifier.contentWidth().padding(Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    Modifier.fillMaxSize().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        stringResource(if (video) R.string.video else R.string.photo) + " · " +
-                            Formatter.formatShortFileSize(context, item.sizeBytes) + " · " +
-                            formatDate(context, item.dateTaken),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (video) StatusLine(stringResource(R.string.video_no_playback), Tone.INFO)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    val frame = if (scrolls) Modifier.height(pictureHeight) else Modifier.weight(1f)
+                    Box(frame.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        when (picture) {
+                            Picture.Loading -> CircularProgressIndicator()
+                            Picture.Missing -> Unavailable(stringResource(R.string.file_missing))
+                            Picture.Failed -> Unavailable(stringResource(R.string.preview_failed))
+                            is Picture.Ready -> Image(
+                                picture.bitmap.asImageBitmap(),
+                                contentDescription = item.displayName,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                    Column(
+                        Modifier.contentWidth().padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Text(
+                            stringResource(if (video) R.string.video else R.string.photo) + " · " +
+                                Formatter.formatShortFileSize(context, item.sizeBytes) + " · " +
+                                formatDate(context, item.dateTaken),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (video) StatusLine(stringResource(R.string.video_no_playback), Tone.INFO)
+                        // Stacked, so that neither label has to wrap.
                         PrimaryButton(
                             stringResource(R.string.restore),
                             onRestore,
-                            Modifier.weight(1f),
+                            Modifier.fillMaxWidth(),
                             enabled = !restoring && picture != Picture.Missing,
                             icon = R.drawable.ic_restore,
                             busy = restoring,
@@ -152,7 +166,7 @@ internal fun PreviewContent(
                         SecondaryButton(
                             stringResource(R.string.delete_copy),
                             { confirmDelete = true },
-                            Modifier.weight(1f),
+                            Modifier.fillMaxWidth(),
                             enabled = !restoring,
                             icon = R.drawable.ic_delete,
                             color = MaterialTheme.colorScheme.error,

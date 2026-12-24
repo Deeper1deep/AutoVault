@@ -13,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -257,6 +259,7 @@ private fun NotificationPermission(actions: HomeActions) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VaultSummaryCard(items: List<VaultItem>?, freeBytes: Long) {
     val context = LocalContext.current
@@ -278,7 +281,8 @@ private fun VaultSummaryCard(items: List<VaultItem>?, freeBytes: Long) {
                 Formatter.formatShortFileSize(context, items.sumOf { it.sizeBytes }),
                 style = MaterialTheme.typography.displayLarge,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+            // Wraps as whole counts, so large text never splits a word.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
                 Count(R.drawable.ic_photo, R.string.photos_count, items.count { it.kind == MediaKind.IMAGE })
                 Count(R.drawable.ic_video, R.string.videos_count, items.count { it.kind == MediaKind.VIDEO })
             }
@@ -307,6 +311,7 @@ private fun Count(icon: Int, label: Int, count: Int) {
 }
 
 /** What automatic copying is set to do. It does not claim the watcher is alive right now. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WatcherStatusCard(state: HomeState, actions: HomeActions) {
     val context = LocalContext.current
@@ -356,11 +361,11 @@ private fun WatcherStatusCard(state: HomeState, actions: HomeActions) {
             StatusLine(stringResource(R.string.keep_watching_off), Tone.WARNING)
         }
         if (settings.failedCount > 0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 StatusLine(
                     stringResource(R.string.failed_copies, settings.failedCount),
                     Tone.ERROR,
-                    Modifier.weight(1f),
+                    Modifier.align(Alignment.CenterVertically),
                 )
                 TextButton(onClick = actions.runNow, enabled = hasAccess && !state.running) {
                     Text(stringResource(R.string.retry))
@@ -503,7 +508,8 @@ private fun UpdateBanner(update: UpdateState, actions: HomeActions) {
 }
 
 private fun openAppSettings(context: Context) {
-    context.startActivity(
+    openSystemScreen(
+        context,
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
     )
 }
